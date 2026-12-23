@@ -104,6 +104,10 @@
           <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
         </button>
         <div class="top-right">
+          <div class="guest-actions" id="guest-actions" hidden>
+            <a class="guest-btn guest-btn-ghost" href="/?auth=login">Entrar</a>
+            <a class="guest-btn guest-btn-solid" href="/?auth=signup">Cadastre-se grátis</a>
+          </div>
           <button class="model-chip" id="model-chip" type="button" title="Trocar modelo">GodCoded 6.1</button>
           <a class="upgrade-pill" id="upgrade-top" href="/#planos">
             <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M12 2c.6 4.8 3.2 7.4 8 8-4.8.6-7.4 3.2-8 8-.6-4.8-3.2-7.4-8-8 4.8-.6 7.4-3.2 8-8Z"/></svg>
@@ -159,6 +163,18 @@
         <p class="hint">O God in World pode cometer erros. Confira informações importantes.</p>
       </div>
     </main>
+  </div>
+
+  <div class="guest-modal" id="guest-modal" hidden>
+    <div class="guest-modal-card" role="dialog" aria-modal="true" aria-labelledby="guest-modal-title">
+      <button type="button" class="mem-x guest-modal-x" id="guest-modal-close" aria-label="Fechar">×</button>
+      <h2 id="guest-modal-title">Que bom ter você de volta</h2>
+      <p class="guest-modal-sub">Você usou sua mensagem de visitante. Entre ou crie uma conta grátis para continuar conversando e salvar seu histórico.</p>
+      <div class="guest-modal-actions">
+        <a class="guest-modal-btn solid" href="/?auth=login">Entrar na minha conta</a>
+        <a class="guest-modal-btn" href="/?auth=signup">Criar conta grátis</a>
+      </div>
+    </div>
   </div>
 
   <div class="toast" id="toast" role="status" hidden></div>

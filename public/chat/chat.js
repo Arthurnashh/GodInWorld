@@ -37,6 +37,9 @@
   let toastTimer = null
   let recog = null
   let modelName = "GodCoded 6.1"
+  let guest = false
+  let guestUsed = false
+  let guestModalTimer = null
 
   /* ------------------------------ helpers ------------------------------ */
   function toast(msg) {
@@ -240,6 +243,20 @@
 
   /* ------------------------------ user ------------------------------ */
   function paintUser() {
+    if (guest) {
+      $("#user-name").textContent = "Visitante"
+      $("#avatar").textContent = "V"
+      $("#user-plan").textContent = "Modo visitante"
+      const up = $("#upgrade-btn")
+      const upTop = $("#upgrade-top")
+      up.textContent = "Criar conta"
+      up.href = "/?auth=signup"
+      upTop.querySelector("span").textContent = "Criar conta"
+      upTop.href = "/?auth=signup"
+      const ga = $("#guest-actions")
+      if (ga) ga.hidden = false
+      return
+    }
     const name = me?.name || "Conta"
     const plan = me?.plan || "free"
     $("#user-name").textContent = name
@@ -257,8 +274,31 @@
     }
   }
 
+  function openGuestModal() {
+    if (guestModalTimer) { clearTimeout(guestModalTimer); guestModalTimer = null }
+    const modal = $("#guest-modal")
+    if (!modal) return
+    modal.hidden = false
+  }
+
+  function closeGuestModal() {
+    const modal = $("#guest-modal")
+    if (modal) modal.hidden = true
+  }
+
+  function onGuestAnswered() {
+    guestUsed = true
+    try { localStorage.setItem("giw_guest_used", "1") } catch {}
+    guestModalTimer = setTimeout(() => { openGuestModal() }, 650)
+  }
+
   /* ------------------------------ chats ------------------------------ */
   async function refreshRecents() {
+    if (guest) {
+      recents = []
+      recentsEl.innerHTML = `<div class="recents-empty">Entre na sua conta para ver seu histórico</div>`
+      return
+    }
     try {
       const r = await api("GET", "/api/site/chats")
       recents = Array.isArray(r?.data) ? r.data : []
@@ -313,6 +353,7 @@
 
   function newChat() {
     if (running) { toast("Pare a resposta atual antes de começar outro chat."); return }
+    if (guest && guestUsed) { openGuestModal(); return }
     currentSid = null
     rendered = []
     live = { text: "", reasoning: "", sources: [] }
@@ -368,6 +409,7 @@
       renderThread(false)
       if (nearBottom()) scrollBottom()
       refreshRecents()
+      if (guest) onGuestAnswered()
       return
     }
     if (ev.type === "error") {
@@ -386,6 +428,7 @@
       renderThread(false)
       if (nearBottom()) scrollBottom()
       refreshRecents()
+      if (guest) onGuestAnswered()
     }
   }
 
@@ -394,16 +437,19 @@
     const files = pendingFiles.slice()
     if (!text && !files.length) return
     if (running) return
+    if (guest && guestUsed) { openGuestModal(); return }
 
     const displayText = text || "Analise a imagem enviada."
     const useWeb = webBtn.getAttribute("aria-pressed") === "true"
 
-    let sid
-    try {
-      sid = await ensureChat(displayText)
-    } catch (e) {
-      toast("Não foi possível iniciar a conversa: " + e.message)
-      return
+    let sid = null
+    if (!guest) {
+      try {
+        sid = await ensureChat(displayText)
+      } catch (e) {
+        toast("Não foi possível iniciar a conversa: " + e.message)
+        return
+      }
     }
 
     rendered.push({ role: "user", text: displayText, images: files.map((f) => f.dataUrl) })
@@ -419,7 +465,8 @@
     renderThread(true)
 
     try {
-      const resp = await fetch(`/api/site/chats?id=${enc(sid)}&messages=1`, {
+      const endpoint = guest ? "/api/site/guest-chat" : `/api/site/chats?id=${enc(sid)}&messages=1`
+      const resp = await fetch(endpoint, {
         method: "POST",
         credentials: "include",
         headers: { "content-type": "application/json" },
@@ -428,7 +475,9 @@
       })
       if (!resp.ok) {
         const j = await resp.json().catch(() => null)
-        throw new Error(j?.error || `HTTP ${resp.status}`)
+        const err = new Error(j?.error || `HTTP ${resp.status}`)
+        if (guest && resp.status === 429) err.guestLimit = true
+        throw err
       }
       if (!resp.body) throw new Error("Resposta sem stream.")
       const reader = resp.body.getReader()
@@ -455,7 +504,14 @@
         running = false
         abortCtrl = null
         syncSendBtn()
-        await reloadCurrent()
+        if (guest) {
+          if (live.text) rendered.push({ role: "assistant", text: live.text, reasoning: live.reasoning || "", sources: live.sources || [], error: "" })
+          live = { text: "", reasoning: "", sources: [] }
+          renderThread(false)
+          onGuestAnswered()
+        } else {
+          await reloadCurrent()
+        }
       }
     } catch (e) {
       if (e && e.name === "AbortError") {
@@ -465,6 +521,14 @@
         abortCtrl = null
         live = { text: "", reasoning: "", sources: [] }
         syncSendBtn()
+        if (guest) {
+          if (partial && !rendered.some((m) => m.role === "assistant" && m.text)) {
+            rendered.push({ role: "assistant", text: partial, reasoning: "", sources: [], error: "Resposta interrompida." })
+          }
+          renderThread(false)
+          onGuestAnswered()
+          return
+        }
         await new Promise((r) => setTimeout(r, 250))
         await reloadCurrent()
         if (partial && !rendered.some((m) => m.role === "assistant" && m.text)) {
@@ -475,6 +539,17 @@
       }
       running = false
       abortCtrl = null
+      if (e && e.guestLimit) {
+        rendered.pop()
+        input.value = displayText
+        live = { text: "", reasoning: "", sources: [] }
+        autoGrow()
+        syncSendBtn()
+        setChatMode(rendered.length > 0)
+        renderThread(false)
+        openGuestModal()
+        return
+      }
       rendered.push({ role: "assistant", text: live.text || "", reasoning: live.reasoning || "", sources: live.sources || [], error: String(e?.message || e) })
       live = { text: "", reasoning: "", sources: [] }
       syncSendBtn()
@@ -499,6 +574,7 @@
   }
 
   function openMemories() {
+    if (guest) { openGuestModal(); return }
     const modal = $("#mem-modal")
     if (!modal) return
     modal.hidden = false
@@ -640,23 +716,34 @@
           return
         }
         if (nav === "plugins") { toast("Os plugins ficam no app God in World para desktop."); return }
-        if (nav === "memories") { openMemories(); return }
-        if (nav === "more") toggleUserMenu()
+        if (nav === "memories") { if (guest) { openGuestModal(); app.classList.remove("drawer-open"); return } openMemories(); return }
+        if (nav === "more") { if (guest) { openGuestModal(); return } toggleUserMenu() }
       })
     })
 
-    userBtn.addEventListener("click", (e) => { e.stopPropagation(); toggleUserMenu() })
+    userBtn.addEventListener("click", (e) => {
+      e.stopPropagation()
+      if (guest) { openGuestModal(); return }
+      toggleUserMenu()
+    })
     document.addEventListener("click", (e) => {
       if (!userMenu.hidden && !e.target.closest("#user-menu") && !e.target.closest("#user-btn") && !e.target.closest('[data-nav="more"]')) toggleUserMenu(false)
     })
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
+        const gm = $("#guest-modal")
+        if (gm && !gm.hidden) { closeGuestModal(); return }
         const mm = $("#mem-modal")
         if (mm && !mm.hidden) { closeMemories(); return }
         if (!userMenu.hidden) toggleUserMenu(false)
         app.classList.remove("drawer-open")
       }
     })
+
+    const guestModal = $("#guest-modal")
+    const guestClose = $("#guest-modal-close")
+    if (guestClose) guestClose.addEventListener("click", closeGuestModal)
+    if (guestModal) guestModal.addEventListener("click", (e) => { if (e.target === guestModal) closeGuestModal() })
 
     const memClose = $("#mem-close")
     if (memClose) memClose.addEventListener("click", closeMemories)
@@ -715,10 +802,16 @@
     try {
       const r = await api("GET", "/api/auth/me")
       me = r?.data || null
-      if (!me) throw new Error("unauth")
-    } catch {
-      location.replace("/?auth=login&next=chat")
-      return
+      if (!me) guest = true
+    } catch (e) {
+      if (e && e.status !== 401) {
+        // erro de rede/servidor: tenta seguir como visitante; o envio mostrará o erro
+      }
+      me = null
+      guest = true
+    }
+    if (guest) {
+      try { guestUsed = localStorage.getItem("giw_guest_used") === "1" } catch {}
     }
     paintUser()
 

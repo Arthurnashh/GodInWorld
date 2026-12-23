@@ -13,21 +13,6 @@
       const q = input.value.trim()
       if (!q) { input.focus(); return }
       try { sessionStorage.setItem("giw_pending", q) } catch {}
-      let authed = false
-      try {
-        const r = await fetch("/api/auth/me", { credentials: "include" })
-        authed = r.ok
-      } catch {}
-      if (!authed) {
-        const trigger = document.createElement("button")
-        trigger.type = "button"
-        trigger.dataset.openAuth = "signup"
-        trigger.style.display = "none"
-        document.body.appendChild(trigger)
-        trigger.click()
-        trigger.remove()
-        return
-      }
       location.href = "/chat/?q=" + encodeURIComponent(q)
     })
     input.addEventListener("keydown", (e) => {
