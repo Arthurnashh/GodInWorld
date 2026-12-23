@@ -58,8 +58,9 @@ O `scripts/dev-server.mjs` carrega as variaveis de ambiente e simula os rewrites
 
 ```
 public/               landing, chat e admin (arquivos estaticos)
-api/[...route].js     API serverless unica (auth, admin, site/chat)
+api/                  funcoes serverless (auth, admin, site e health)
+lib/api-core.mjs      nucleo da API (auth, admin, chat, Supabase REST)
 supabase/migrations/  schema SQL versionado
 scripts/              servidor local e smoke test
-vercel.json           rewrites, headers e funcao
+vercel.json           rewrites, headers e funcoes
 ```
