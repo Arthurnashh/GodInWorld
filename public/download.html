@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="dark" />
+  <title>Baixar God in World</title>
+  <link rel="icon" type="image/png" href="./assets/icon-gw.png" />
+  <link rel="stylesheet" href="./site.css" />
+  <style>
+    .dl-wrap { min-height: 100vh; display: grid; place-items: center; padding: 120px 24px 60px; }
+    .dl-card { width: min(680px, 100%); background: rgba(20, 20, 24, .86); border: 1px solid rgba(255,255,255,.09); border-radius: 24px; padding: 38px; }
+    .dl-card h1 { font-size: clamp(28px, 4vw, 42px); margin: 14px 0 10px; }
+    .dl-card p { color: #b9b9c4; line-height: 1.6; margin: 0 0 18px; }
+    .dl-actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 26px 0 18px; }
+    .dl-note { font-size: 13px; color: #8c8c98; }
+    .dl-steps { margin: 18px 0 0; padding-left: 20px; color: #c8c8d2; line-height: 1.7; }
+    .dl-tag { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: #ff6a5e; }
+  </style>
+</head>
+<body>
+  <header class="nav" style="position:fixed;top:0;left:0;right:0;z-index:5">
+    <a class="brand" href="/" aria-label="God in World - inicio">
+      <img class="brand-img" src="./assets/icon-gw.png" alt="" width="64" height="64" />
+      <span>God in World</span>
+    </a>
+    <nav class="nav-links"><a href="/">Inicio</a><a href="/#planos">Planos</a></nav>
+  </header>
+  <main class="dl-wrap">
+    <div class="dl-card">
+      <span class="dl-tag">Download para Windows</span>
+      <h1>God in World para Windows</h1>
+      <p>O instalador oficial e publicado nas releases do repositorio no GitHub. Baixe o pacote <strong>God-in-World-v1.0.0-win64.zip</strong>, extraia e execute o <strong>God in World.exe</strong>.</p>
+      <div class="dl-actions">
+        <a class="btn btn-solid btn-lg" id="dl-latest" href="https://github.com/arthurnash443-hue/GodInWorld/releases/latest" target="_blank" rel="noopener">Baixar instalador</a>
+        <a class="btn btn-line btn-lg" href="https://github.com/arthurnash443-hue/GodInWorld" target="_blank" rel="noopener">Ver repositorio</a>
+        <a class="btn btn-line btn-lg" href="/">Voltar ao site</a>
+      </div>
+      <ol class="dl-steps">
+        <li>Baixe o arquivo ZIP mais recente da release.</li>
+        <li>Extraia a pasta em qualquer diretorio.</li>
+        <li>Execute <strong>God in World.exe</strong> e entre com a sua conta.</li>
+      </ol>
+      <p class="dl-note" style="margin-top:18px">Requisitos: Windows 10/11 64 bits. Se a release ainda nao tiver o ZIP, use o botao "Ver repositorio" para acompanhar o envio.</p>
+    </div>
+  </main>
+</body>
+</html>

@@ -1,0 +1,127 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#141a4a"/>
+      <stop offset="0.45" stop-color="#0c1132"/>
+      <stop offset="1" stop-color="#060812"/>
+    </linearGradient>
+    <radialGradient id="halo" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#8ea2ff" stop-opacity="0.55"/>
+      <stop offset="0.55" stop-color="#5867e8" stop-opacity="0.18"/>
+      <stop offset="1" stop-color="#5867e8" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="halo2" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#a98bff" stop-opacity="0.42"/>
+      <stop offset="0.6" stop-color="#7a5cf0" stop-opacity="0.12"/>
+      <stop offset="1" stop-color="#7a5cf0" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="ribA" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#3a45c9" stop-opacity="0"/>
+      <stop offset="0.35" stop-color="#6a7cf5" stop-opacity="0.85"/>
+      <stop offset="0.7" stop-color="#a9b7ff" stop-opacity="0.95"/>
+      <stop offset="1" stop-color="#e6ebff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="ribB" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#7fd8ff" stop-opacity="0"/>
+      <stop offset="0.4" stop-color="#7aa2ff" stop-opacity="0.7"/>
+      <stop offset="0.75" stop-color="#c1a4ff" stop-opacity="0.85"/>
+      <stop offset="1" stop-color="#f0d8ff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="ribC" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#5f6ef0" stop-opacity="0"/>
+      <stop offset="0.5" stop-color="#8ea2ff" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="orb" cx="0.36" cy="0.3" r="0.78">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.85"/>
+      <stop offset="0.18" stop-color="#c7d2ff" stop-opacity="0.62"/>
+      <stop offset="0.5" stop-color="#6f80f2" stop-opacity="0.42"/>
+      <stop offset="0.82" stop-color="#232a72" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#0a0d2a" stop-opacity="0.85"/>
+    </radialGradient>
+    <radialGradient id="orbGlow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#8ea2ff" stop-opacity="0.5"/>
+      <stop offset="0.7" stop-color="#5867e8" stop-opacity="0.12"/>
+      <stop offset="1" stop-color="#5867e8" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.85"/>
+      <stop offset="0.4" stop-color="#a8b8ff" stop-opacity="0.25"/>
+      <stop offset="1" stop-color="#6a7cf5" stop-opacity="0.55"/>
+    </linearGradient>
+    <linearGradient id="shade" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#0a0e28" stop-opacity="0.72"/>
+      <stop offset="0.55" stop-color="#0a0e28" stop-opacity="0.12"/>
+      <stop offset="1" stop-color="#0a0e28" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="blurXL" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="38"/></filter>
+    <filter id="blurL" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="18"/></filter>
+    <filter id="blurM" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="8"/></filter>
+    <filter id="blurS" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="2.5"/></filter>
+  </defs>
+
+  <rect width="800" height="1000" fill="url(#bg)"/>
+  <circle cx="640" cy="180" r="330" fill="url(#halo)"/>
+  <circle cx="180" cy="860" r="360" fill="url(#halo2)"/>
+
+  <!-- background ribbon haze -->
+  <g filter="url(#blurXL)" opacity="0.8">
+    <path d="M-80 780 C 160 640, 300 470, 520 360 C 650 296, 740 250, 880 210 L 880 320 C 740 360, 640 410, 540 470 C 340 590, 220 760, 60 900 Z" fill="url(#ribA)"/>
+    <path d="M-40 540 C 180 520, 380 610, 560 540 C 700 486, 760 360, 860 280 L 860 400 C 760 470, 700 580, 560 630 C 360 700, 160 620, -40 660 Z" fill="url(#ribB)" opacity="0.75"/>
+  </g>
+
+  <!-- main silk ribbon -->
+  <path d="M-60 820 C 150 700, 280 540, 470 430 C 600 354, 700 300, 860 250 C 720 330, 630 400, 520 490 C 360 620, 240 780, 40 920 Z" fill="url(#ribA)" filter="url(#blurL)" opacity="0.9"/>
+  <path d="M-60 820 C 150 700, 280 540, 470 430 C 600 354, 700 300, 860 250" fill="none" stroke="url(#ribA)" stroke-width="22" filter="url(#blurM)" opacity="0.85"/>
+  <path d="M-60 820 C 150 700, 280 540, 470 430 C 600 354, 700 300, 860 250" fill="none" stroke="#eef1ff" stroke-width="2.5" opacity="0.8"/>
+  <path d="M-60 860 C 140 740, 260 600, 440 490 C 580 404, 690 350, 860 300" fill="none" stroke="url(#ribC)" stroke-width="1.4" opacity="0.65"/>
+
+  <!-- secondary ribbon crossing -->
+  <path d="M-40 560 C 160 580, 300 680, 470 690 C 610 700, 710 610, 840 520 C 720 660, 610 750, 460 752 C 300 754, 150 670, -40 640 Z" fill="url(#ribB)" filter="url(#blurL)" opacity="0.75"/>
+  <path d="M-40 575 C 170 600, 300 696, 470 706 C 610 714, 710 630, 840 548" fill="none" stroke="#d7e2ff" stroke-width="1.6" opacity="0.55"/>
+
+  <!-- thin filaments -->
+  <g fill="none" stroke-linecap="round">
+    <path d="M-20 470 C 200 480, 360 300, 560 250 C 660 225, 740 210, 820 190" stroke="url(#ribA)" stroke-width="1.2" opacity="0.55"/>
+    <path d="M-20 500 C 210 510, 370 330, 570 280 C 670 255, 745 240, 825 222" stroke="#9fb0ff" stroke-width="0.8" opacity="0.45"/>
+    <path d="M40 980 C 220 880, 330 760, 520 690 C 660 638, 760 620, 860 600" stroke="url(#ribB)" stroke-width="1.1" opacity="0.5"/>
+    <path d="M120 1010 C 280 900, 390 800, 560 745 C 680 706, 770 690, 870 674" stroke="#b9c6ff" stroke-width="0.7" opacity="0.35"/>
+  </g>
+
+  <!-- glass orb -->
+  <circle cx="565" cy="690" r="210" fill="url(#orbGlow)" filter="url(#blurL)" opacity="0.9"/>
+  <circle cx="565" cy="690" r="148" fill="url(#orb)"/>
+  <circle cx="565" cy="690" r="148" fill="none" stroke="url(#rim)" stroke-width="1.6"/>
+  <ellipse cx="522" cy="628" rx="66" ry="32" fill="#ffffff" opacity="0.28" filter="url(#blurM)" transform="rotate(-28 522 628)"/>
+  <path d="M440 730 C 470 790, 540 826, 612 802" fill="none" stroke="#cfe0ff" stroke-width="2" opacity="0.45" filter="url(#blurS)"/>
+  <path d="M460 640 C 490 604, 540 586, 590 596" fill="none" stroke="#ffffff" stroke-width="2.2" opacity="0.65" stroke-linecap="round"/>
+  <ellipse cx="565" cy="690" rx="126" ry="44" fill="none" stroke="#9fb0ff" stroke-width="0.8" opacity="0.35" transform="rotate(-24 565 690)"/>
+
+  <!-- orbit ring -->
+  <ellipse cx="565" cy="690" rx="212" ry="66" fill="none" stroke="url(#ribA)" stroke-width="1.2" opacity="0.5" transform="rotate(-20 565 690)"/>
+  <circle cx="738" cy="616" r="4.5" fill="#ffffff" opacity="0.9" filter="url(#blurS)"/>
+  <circle cx="738" cy="616" r="2" fill="#ffffff"/>
+
+  <!-- particles -->
+  <g fill="#dfe6ff">
+    <circle cx="130" cy="240" r="1.6" opacity="0.55"/>
+    <circle cx="270" cy="160" r="1.1" opacity="0.4"/>
+    <circle cx="420" cy="250" r="1.4" opacity="0.5"/>
+    <circle cx="690" cy="130" r="1.8" opacity="0.6"/>
+    <circle cx="600" cy="310" r="1.2" opacity="0.45"/>
+    <circle cx="330" cy="420" r="1.3" opacity="0.5"/>
+    <circle cx="190" cy="610" r="1.5" opacity="0.45"/>
+    <circle cx="720" cy="840" r="1.4" opacity="0.5"/>
+    <circle cx="340" cy="880" r="1" opacity="0.35"/>
+    <circle cx="90" cy="120" r="1" opacity="0.3"/>
+    <circle cx="740" cy="450" r="1.2" opacity="0.45"/>
+  </g>
+  <g fill="#aebcff" opacity="0.7">
+    <path d="M672 262 l3 10 10 3 -10 3 -3 10 -3 -10 -10 -3 10 -3z"/>
+    <path d="M188 330 l2 6 6 2 -6 2 -2 6 -2 -6 -6 -2 6 -2z" opacity="0.7"/>
+    <path d="M686 812 l2 7 7 2 -7 2 -2 7 -2 -7 -7 -2 7 -2z" opacity="0.6"/>
+  </g>
+
+  <!-- readability shade on the left -->
+  <rect width="800" height="1000" fill="url(#shade)"/>
+</svg>
