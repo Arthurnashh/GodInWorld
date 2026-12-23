@@ -261,9 +261,9 @@
       }
       btn.disabled = true; btn.textContent = "Entrando…"
       try {
-        const r = await api("POST", "/__auth/login", { email, password })
+        const r = await api("POST", "/api/auth/login", { email, password })
         if (r.data.role !== "admin") {
-          await api("POST", "/__auth/logout").catch(() => {})
+          await api("POST", "/api/auth/logout").catch(() => {})
           throw new Error("Esta conta não tem acesso de administrador.")
         }
         state.me = r.data
@@ -291,7 +291,7 @@
     const btn = $("#fb-logout")
     btn.addEventListener("click", async () => {
       btn.disabled = true; btn.textContent = "Saindo…"
-      await api("POST", "/__auth/logout").catch(() => {})
+      await api("POST", "/api/auth/logout").catch(() => {})
       state.me = null
       renderLogin()
     })
@@ -308,7 +308,7 @@
   }
   async function refreshNavCount() {
     try {
-      const r = await api("GET", "/__admin/stats")
+      const r = await api("GET", "/api/admin/stats")
       state.stats = r.data
       updateNavCount()
     } catch (e) {
@@ -351,7 +351,7 @@
       switchTab(tab)
     })
     $("#btn-logout").addEventListener("click", async () => {
-      await api("POST", "/__auth/logout").catch(() => {})
+      await api("POST", "/api/auth/logout").catch(() => {})
       state.me = null
       state.stats = null
       renderLogin("Você saiu do painel.")
@@ -432,7 +432,7 @@
     host.querySelector("[data-new-user], #new-user-btn")?.addEventListener("click", () => openUserModal(null))
     enhancePage()
     try {
-      const [st, au] = await Promise.all([api("GET", "/__admin/stats"), api("GET", "/__admin/audit?limit=7")])
+      const [st, au] = await Promise.all([api("GET", "/api/admin/stats"), api("GET", "/api/admin/audit?limit=7")])
       state.stats = st.data
       state.audit = au.data
       paintOverview()
@@ -644,7 +644,7 @@
       paintAudit()
     })
     try {
-      const r = await api("GET", "/__admin/audit?limit=300")
+      const r = await api("GET", "/api/admin/audit?limit=300")
       state.audit = r.data
       paintAudit()
     } catch (e) {
@@ -743,7 +743,7 @@
     const params = new URLSearchParams()
     for (const k of ["q", "role", "status", "plan"]) if (state.filters[k]) params.set(k, state.filters[k])
     try {
-      const r = await api("GET", "/__admin/users" + (params.toString() ? "?" + params.toString() : ""))
+      const r = await api("GET", "/api/admin/users" + (params.toString() ? "?" + params.toString() : ""))
       state.users = r.data
       state.total = r.total
       paintUsersTable()
@@ -849,7 +849,7 @@
   async function quickToggle(user) {
     const next = user.status === "suspended" ? "active" : "suspended"
     try {
-      await api("PATCH", `/__admin/users/${encodeURIComponent(user.id)}`, { status: next })
+      await api("PATCH", `/api/admin/users?id=${encodeURIComponent(user.id)}`, { status: next })
       toast(next === "suspended" ? `${user.name} foi suspenso` : `${user.name} foi reativado`)
       await Promise.all([loadUsers(), refreshNavCount()])
     } catch (e) {
@@ -859,7 +859,7 @@
   }
   async function quickRevoke(user) {
     try {
-      await api("POST", `/__admin/users/${encodeURIComponent(user.id)}/revoke-sessions`)
+      await api("POST", `/api/admin/users?id=${encodeURIComponent(user.id)}&revoke=1`)
       toast(`Sessões de ${user.name} revogadas`)
       await loadUsers()
     } catch (e) {
@@ -923,7 +923,7 @@
       const old = btn.innerHTML
       btn.textContent = "Excluindo…"
       try {
-        await api("DELETE", `/__admin/users/${encodeURIComponent(user.id)}`)
+        await api("DELETE", `/api/admin/users?id=${encodeURIComponent(user.id)}`)
         closeModal(back)
         toast(`A conta ${user.name} foi excluída`)
         await refreshNavCount()
@@ -1035,13 +1035,13 @@
       const old = btn.textContent
       btn.textContent = editing ? "Salvando…" : "Criando…"
       try {
-        if (editing) await api("PATCH", `/__admin/users/${encodeURIComponent(user.id)}`, payload)
-        else await api("POST", "/__admin/users", payload)
+        if (editing) await api("PATCH", `/api/admin/users?id=${encodeURIComponent(user.id)}`, payload)
+        else await api("POST", "/api/admin/users", payload)
         closeModal(back)
         toast(editing ? "Alterações salvas" : `Conta de ${name} criada`)
         const editedSelf = editing && state.me && user.id === state.me.id
         if (editedSelf) {
-          try { const me = await api("GET", "/__auth/me"); state.me = me.data } catch {}
+          try { const me = await api("GET", "/api/auth/me"); state.me = me.data } catch {}
         }
         await refreshNavCount()
         if (editedSelf) return renderShell()
@@ -1084,7 +1084,7 @@
   async function boot() {
     renderBoot()
     try {
-      const r = await api("GET", "/__auth/me")
+      const r = await api("GET", "/api/auth/me")
       state.me = r.data
       if (state.me.role !== "admin") return renderForbidden(state.me)
       await renderShell()

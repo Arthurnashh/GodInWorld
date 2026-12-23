@@ -260,7 +260,7 @@
   /* ------------------------------ chats ------------------------------ */
   async function refreshRecents() {
     try {
-      const r = await api("GET", "/__site/chats")
+      const r = await api("GET", "/api/site/chats")
       recents = Array.isArray(r?.data) ? r.data : []
       renderRecents()
     } catch (e) {
@@ -287,7 +287,7 @@
     const sid = currentSid
     if (!sid) { rendered = []; setChatMode(false); return }
     try {
-      const r = await api("GET", `/__site/chats/${enc(sid)}/messages`)
+      const r = await api("GET", `/api/site/chats?id=${enc(sid)}&messages=1`)
       if (sid !== currentSid) return
       rendered = normalizeMessages(Array.isArray(r?.data) ? r.data : [])
       live = { text: "", reasoning: "", sources: [] }
@@ -332,7 +332,7 @@
   async function ensureChat(firstText) {
     if (currentSid) return currentSid
     const title = String(firstText || "Novo chat").replace(/\s+/g, " ").trim().slice(0, 60) || "Novo chat"
-    const r = await api("POST", "/__site/chats", { title })
+    const r = await api("POST", "/api/site/chats", { title })
     const c = r && r.data ? r.data : r
     if (!c || !c.id) throw new Error("Não foi possível criar a conversa.")
     currentSid = c.id
@@ -344,7 +344,7 @@
   /* ------------------------------ send / stream ------------------------------ */
   async function stopRun() {
     if (!currentSid || !running) return
-    try { await api("POST", `/__site/chats/${enc(currentSid)}/stop`) } catch {}
+    try { await api("POST", `/api/site/chats?id=${enc(currentSid)}&stop=1`) } catch {}
     try { abortCtrl?.abort() } catch {}
   }
 
@@ -419,7 +419,7 @@
     renderThread(true)
 
     try {
-      const resp = await fetch(`/__site/chats/${enc(sid)}/messages`, {
+      const resp = await fetch(`/api/site/chats?id=${enc(sid)}&messages=1`, {
         method: "POST",
         credentials: "include",
         headers: { "content-type": "application/json" },
@@ -489,7 +489,7 @@
     if (!list) return
     list.innerHTML = `<div class="mem-empty">Carregando…</div>`
     try {
-      const r = await api("GET", "/__site/memories")
+      const r = await api("GET", "/api/site/memories")
       const items = Array.isArray(r?.data) ? r.data : []
       if (!items.length) { list.innerHTML = `<div class="mem-empty">Nenhuma memória ainda. Diga "lembre que…" no chat ou adicione acima.</div>`; return }
       list.innerHTML = items.map((m) => `<div class="mem-item"><span>${esc(m.content)}</span><button type="button" data-del-mem="${esc(m.id)}" title="Apagar memória" aria-label="Apagar memória">×</button></div>`).join("")
@@ -670,7 +670,7 @@
         const content = (inp?.value || "").trim()
         if (content.length < 3) { toast("Escreva o que devo lembrar."); return }
         try {
-          await api("POST", "/__site/memories", { content })
+          await api("POST", "/api/site/memories", { content })
           inp.value = ""
           refreshMemories()
           toast("Memória salva.")
@@ -682,12 +682,12 @@
       memList.addEventListener("click", async (e) => {
         const b = e.target.closest("[data-del-mem]")
         if (!b) return
-        try { await api("DELETE", "/__site/memories/" + enc(b.dataset.delMem), {}) ; refreshMemories() } catch (err) { toast("Não foi possível apagar: " + err.message) }
+        try { await api("DELETE", "/api/site/memories?id=" + enc(b.dataset.delMem), {}) ; refreshMemories() } catch (err) { toast("Não foi possível apagar: " + err.message) }
       })
     }
 
     $("#logout-btn").addEventListener("click", async () => {
-      try { await api("POST", "/__auth/logout") } catch {}
+      try { await api("POST", "/api/auth/logout") } catch {}
       location.href = "/"
     })
 
@@ -713,7 +713,7 @@
   /* ------------------------------ boot ------------------------------ */
   async function boot() {
     try {
-      const r = await api("GET", "/__auth/me")
+      const r = await api("GET", "/api/auth/me")
       me = r?.data || null
       if (!me) throw new Error("unauth")
     } catch {
@@ -730,7 +730,7 @@
     autoGrow()
 
     try {
-      const mr = await api("GET", "/__site/model")
+      const mr = await api("GET", "/api/site/model")
       if (mr?.data?.name) { modelName = mr.data.name; if (modelChip) modelChip.textContent = modelName }
     } catch {}
 

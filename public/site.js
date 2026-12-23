@@ -121,7 +121,7 @@
     const prev = submitBtn.textContent
     submitBtn.textContent = mode === "signup" ? "Criando conta…" : "Entrando…"
     try {
-      const endpoint = mode === "signup" ? "/__auth/register" : "/__auth/login"
+      const endpoint = mode === "signup" ? "/api/auth/register" : "/api/auth/login"
       const payload = mode === "signup" ? { name, email, password, plan } : { email, password }
       const r = await fetch(base + endpoint, {
         method: "POST",

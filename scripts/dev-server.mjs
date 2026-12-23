@@ -16,7 +16,7 @@ if (existsSync(ENV_FILE)) {
   }
 }
 
-const { handle } = await import("../api/[...route].js")
+const { handle } = await import("../lib/api-core.mjs")
 
 const PORT = Number(process.env.PORT || 8787)
 const MIME = {
@@ -45,14 +45,8 @@ const server = http.createServer(async (req, res) => {
   const url = new URL(req.url || "/", `http://${req.headers.host || "localhost"}`)
   const path = url.pathname
   try {
-    let apiRoute = null
-    if (path === "/health") apiRoute = ["health"]
-    else if (path.startsWith("/__auth/")) apiRoute = ["auth", ...path.slice("/__auth/".length).split("/")]
-    else if (path.startsWith("/__admin/")) apiRoute = ["admin", ...path.slice("/__admin/".length).split("/")]
-    else if (path.startsWith("/__site/")) apiRoute = ["site", ...path.slice("/__site/".length).split("/")]
-    else if (path.startsWith("/api/")) apiRoute = path.slice("/api/".length).split("/")
-    if (apiRoute) {
-      req.query = { ...Object.fromEntries(url.searchParams), route: apiRoute.filter(Boolean) }
+    const isApi = path === "/health" || path.startsWith("/__auth/") || path.startsWith("/__admin/") || path.startsWith("/__site/") || path.startsWith("/api/auth/") || path.startsWith("/api/admin/") || path.startsWith("/api/site/") || path.startsWith("/api/health")
+    if (isApi) {
       req.url = url.pathname + url.search
       return await handle(req, res)
     }
