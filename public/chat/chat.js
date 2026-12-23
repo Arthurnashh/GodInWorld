@@ -440,7 +440,7 @@
     if (guest && guestUsed) { openGuestModal(); return }
 
     const displayText = text || "Analise a imagem enviada."
-    const useWeb = webBtn.getAttribute("aria-pressed") === "true"
+    const useWeb = webBtn?.getAttribute("aria-pressed") === "true"
 
     let sid = null
     if (!guest) {
@@ -812,6 +812,7 @@
     }
     if (guest) {
       try { guestUsed = localStorage.getItem("giw_guest_used") === "1" } catch {}
+      document.body.classList.add("is-guest")
     }
     paintUser()
 

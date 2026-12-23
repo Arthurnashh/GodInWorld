@@ -409,6 +409,11 @@ img { display: block; }
 /* ---------- memórias ---------- */
 /* visitante */
 .guest-actions { display: inline-flex; align-items: center; gap: 8px; margin-right: 6px; }
+body.is-guest .topbar .top-right > .model-chip,
+body.is-guest .topbar .top-right > .upgrade-pill,
+body.is-guest .topbar .top-right > a.icon-btn { display: none; }
+body.is-guest .topbar .top-right { gap: 0; }
+body.is-guest .side-foot .upgrade { display: none; }
 .guest-actions[hidden] { display: none; }
 .guest-btn { display: inline-flex; align-items: center; justify-content: center; height: 34px; padding: 0 14px; border-radius: 999px; font-size: 13px; font-weight: 600; text-decoration: none; white-space: nowrap; transition: background .15s ease, opacity .15s ease; }
 .guest-btn-ghost { background: rgba(255,255,255,.08); color: #fff; border: 1px solid rgba(255,255,255,.14); }
