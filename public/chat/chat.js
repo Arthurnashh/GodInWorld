@@ -742,6 +742,21 @@
       if (id && recents.some((x) => x.id === id)) await openSession(id)
       else if (id) history.replaceState(null, "", location.pathname + location.search)
     }
+    const params = new URLSearchParams(location.search)
+    let pending = params.get("q") || ""
+    try {
+      const stored = sessionStorage.getItem("giw_pending") || ""
+      sessionStorage.removeItem("giw_pending")
+      if (!pending) pending = stored
+    } catch {}
+    if (pending && !currentSid) {
+      input.value = pending.slice(0, 4000)
+      params.delete("q")
+      history.replaceState(null, "", location.pathname + (params.toString() ? "?" + params.toString() : ""))
+      autoGrow()
+      syncSendBtn()
+      await sendCurrent()
+    }
     input.focus()
   }
 
