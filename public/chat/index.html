@@ -55,10 +55,10 @@
           <svg class="um-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
         </button>
         <div class="um-sep"></div>
-        <a class="um-item" id="um-upgrade" href="/#planos" role="menuitem">
+        <button type="button" class="um-item" id="um-upgrade" data-menu="upgrade" role="menuitem">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.5 4.5 12 9l4.5 1.5L12 12l-1.5 4.5L9 12l-4.5-1.5L9 9Z"/><path d="M18.5 3.5v3M17 5h3M18 15.5v3M16.5 17h3"/></svg>
           <span id="um-upgrade-label">Fazer upgrade do plano</span>
-        </a>
+        </button>
         <button type="button" class="um-item" data-menu="custom" role="menuitem">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="13.5" cy="6.5" r=".7" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".7" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".7" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".7" fill="currentColor"/><path d="M12 2a10 10 0 0 0 0 20c1.4 0 2.5-1.1 2.5-2.5 0-.7-.3-1.3-.8-1.8-.5-.5-.8-1.1-.8-1.8 0-1.4 1.1-2.5 2.5-2.5H17a5 5 0 0 0 5-5c0-3.6-4.5-6.4-10-6.4Z"/></svg>
           <span>Personalização</span>
@@ -377,6 +377,98 @@
         <a href="mailto:arthurnash443@gmail.com">Falar com o suporte <span aria-hidden="true">›</span></a>
       </div>
       <p class="um-hint">Enter envia a mensagem · Shift + Enter quebra linha · Esc fecha menus e janelas.</p>
+    </div>
+  </div>
+
+  <div class="up-overlay" id="upgrade-modal" hidden>
+    <button type="button" class="up-x" id="upgrade-close" aria-label="Fechar">×</button>
+    <div class="up-inner">
+      <h1>Faça upgrade do seu plano</h1>
+      <div class="up-tabs" role="tablist" aria-label="Tipo de plano">
+        <button type="button" class="active" data-up-tab="personal" role="tab">Pessoal</button>
+        <button type="button" data-up-tab="business" role="tab">Business</button>
+      </div>
+      <div class="up-grid">
+        <article class="up-card free">
+          <div class="up-label">Gratuito</div>
+          <h2>Experimente o God in World</h2>
+          <p class="up-sub">Veja o que a IA pode fazer.</p>
+          <button type="button" class="up-btn current" id="up-free-btn" disabled>Seu plano atual</button>
+          <div class="up-price"><span>R$</span><b>0</b><small>/ mês</small></div>
+          <ul class="up-features">
+            <li><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 15a3 3 0 0 1-3 3H8l-4 3V6a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3Z"/></svg>Chats de texto limitados para o dia a dia</li>
+            <li><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9.5" r="1.4"/><path d="m21 15-4.5-4.5L6 21"/></svg>Acesso limitado à criação de imagens</li>
+            <li><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 4a3 3 0 0 0-3 3v.3A3 3 0 0 0 5 10a3 3 0 0 0 1.2 2.4A3 3 0 0 0 9 17a3 3 0 0 0 3-2V5a1.5 1.5 0 0 0-2.5-1Z"/><path d="M14.5 4a3 3 0 0 1 3 3v.3A3 3 0 0 1 19 10a3 3 0 0 1-1.2 2.4A3 3 0 0 1 15 17a3 3 0 0 1-3-2V5a1.5 1.5 0 0 1 2.5-1Z"/></svg>Memória e armazenamento limitados</li>
+            <li><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"/></svg>Chats por voz limitados</li>
+            <li><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m4 10 12-5v14L4 14Z"/><path d="M4 10H3a2 2 0 0 0-2 2v0a2 2 0 0 0 2 2h1M8 14v4a2 2 0 0 0 4 0v-2"/></svg>Com anúncios</li>
+          </ul>
+          <div class="up-foot">Uso limitado, sujeito a medidas de proteção contra abusos.<br>Já tem um plano? <button type="button" class="up-link" id="up-billing-help">Ver ajuda sobre faturamento</button></div>
+        </article>
+
+        <article class="up-card plus up-right" data-up-right="personal">
+          <div class="up-card-head"><span class="up-label">Plus</span><span class="up-badge">RECOMENDADO</span></div>
+          <h2>Capacidades avançadas</h2>
+          <p class="up-sub">IA personalizada para a vida e o trabalho.</p>
+          <button type="button" class="up-btn primary" data-buy="pro" id="up-pro-btn">✦ Comprar agora</button>
+          <div class="up-price"><span>R$</span><b>99,90</b><small>/ mês (sem VAT)</small></div>
+          <ul class="up-features">
+            <li><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3l1.7 4.8L16.5 9.5 11.7 11.2 10 16l-1.7-4.8L3.5 9.5l4.8-1.7Z"/><path d="M18 14v4M16 16h4"/></svg>Modelos avançados para tarefas complexas</li>
+            <li><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="9"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/></svg>Dots, seu assistente proativo</li>
+            <li><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9.5" r="1.4"/><path d="m21 15-4.5-4.5L6 21"/></svg>Criação de imagens de maior qualidade</li>
+            <li><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><path d="M14 17.5h7M17.5 14v7"/></svg>Ações de agentes de IA em aplicativos e arquivos</li>
+            <li><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m8 8-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14"/></svg>Codex para automatizar tarefas de programação</li>
+            <li><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="6" rx="6" ry="3"/><path d="M6 6v6c0 1.7 2.7 3 6 3s6-1.3 6-3V6M6 12v6c0 1.7 2.7 3 6 3s6-1.3 6-3v-6"/></svg>Memória ampliada e 20 GB de armazenamento</li>
+            <li><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg>Projetos maiores para organizar seu trabalho</li>
+            <li><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M15 9.5c0-1.4-1.3-2.5-3-2.5s-3 1-3 2.4c0 3.6 6 1.8 6 5.2 0 1.4-1.3 2.4-3 2.4s-3-1-3-2.5"/></svg>Ferramentas para finanças pessoais e análise de dados</li>
+            <li><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4.5 4.5L19 7"/></svg>Sem anúncios</li>
+          </ul>
+          <div class="up-foot">Dots têm um limite de uso ampliado por tempo limitado.</div>
+        </article>
+
+        <article class="up-card business up-right" data-up-right="business" hidden>
+          <div class="up-ribbon">Modo Fast sem custo extra até 31 de dezembro</div>
+          <div class="up-card-inner">
+            <div class="up-card-head">
+              <span class="up-label">Business</span>
+              <div class="up-cycle" aria-label="Ciclo de cobrança">
+                <button type="button" class="active" data-cycle="annual">Anual</button>
+                <button type="button" data-cycle="monthly">Mensal</button>
+              </div>
+            </div>
+            <h2>Para equipes em crescimento</h2>
+            <p class="up-sub">Um workspace seguro com o contexto da empresa</p>
+            <button type="button" class="up-btn primary" data-buy="business" id="up-biz-btn">✦ Comprar agora</button>
+            <div class="up-seats">
+              <div class="up-seat"><div><b>Vaga de usuário Padrão</b><small>Ideal para o trabalho do dia a dia</small></div><span id="up-price-standard">R$ 100 / mês</span></div>
+              <div class="up-seat"><div><b>Vaga de usuário Premium</b><small>Mais uso, sem limite de 5 horas</small></div><span id="up-price-premium">R$ 500 / mês</span></div>
+            </div>
+            <ul class="up-features">
+              <li><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="9"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/></svg>Dots, seu assistente proativo</li>
+              <li><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>Skydive para controlar seu computador (apenas Premium)</li>
+              <li><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg>God in World Space para organizar projetos e arquivos que você cria com IA</li>
+              <li><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 5 6v5c0 4.4 3 8.3 7 10 4-1.7 7-5.6 7-10V6Z"/><rect x="9" y="11" width="6" height="5" rx="1"/><path d="M10 11V9.5a2 2 0 0 1 4 0V11"/></svg>Workspace seguro com SAML, SSO e MFA</li>
+              <li><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="12" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="18" cy="18" r="3"/><path d="m8.6 10.6 6.8-3.2M8.6 13.4l6.8 3.2"/></svg>Conexões com Google Workspace, Slack, GitHub, Microsoft 365 e muito mais</li>
+              <li><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/></svg>Análise de uso e controles de gastos</li>
+              <li><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18"/></svg>Faturamento e administração centralizados</li>
+              <li><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>Por padrão, os dados da sua empresa não são usados para treinar modelos</li>
+            </ul>
+          </div>
+        </article>
+      </div>
+    </div>
+  </div>
+
+  <div class="um-modal" id="checkout-modal" hidden>
+    <div class="um-card" role="dialog" aria-modal="true" aria-labelledby="checkout-title">
+      <button type="button" class="mem-x um-x" data-close-modal aria-label="Fechar">×</button>
+      <h2 id="checkout-title">Finalizar assinatura</h2>
+      <p class="um-sub" id="checkout-sub">Escolha o plano para continuar.</p>
+      <div class="checkout-plan"><b id="checkout-plan">Plano</b><span id="checkout-price">—</span></div>
+      <p class="um-sub">O pagamento online será liberado em breve. Para ativar agora, fale com o suporte pelo e-mail <b>arthurnash443@gmail.com</b>.</p>
+      <div class="um-form-actions">
+        <button type="button" class="um-btn ghost" data-close-modal>Cancelar</button>
+        <a class="um-btn solid" id="checkout-mail" href="mailto:arthurnash443@gmail.com">Falar com o suporte</a>
+      </div>
     </div>
   </div>
 

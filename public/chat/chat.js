@@ -752,6 +752,69 @@
   }
   function openHelpModal() { openUmModal("help-modal") }
 
+  /* ------------------------------ upgrade modal ------------------------------ */
+  const UP_PRICES = {
+    business: {
+      annual: { standard: "R$ 100 / mês", premium: "R$ 500 / mês" },
+      monthly: { standard: "R$ 120 / mês", premium: "R$ 600 / mês" }
+    }
+  }
+  let upgradeTab = "personal"
+  let upgradeCycle = "annual"
+
+  function markUpgradeState() {
+    document.querySelectorAll("#upgrade-modal [data-up-tab]").forEach((b) => {
+      const on = b.dataset.upTab === upgradeTab
+      b.classList.toggle("active", on)
+      b.setAttribute("aria-selected", on ? "true" : "false")
+    })
+    document.querySelectorAll("#upgrade-modal [data-up-right]").forEach((c) => {
+      c.hidden = c.dataset.upRight !== upgradeTab
+    })
+    document.querySelectorAll("#upgrade-modal [data-cycle]").forEach((b) => {
+      const on = b.dataset.cycle === upgradeCycle
+      b.classList.toggle("active", on)
+      b.setAttribute("aria-pressed", on ? "true" : "false")
+    })
+    const p = UP_PRICES.business[upgradeCycle]
+    const ps = $("#up-price-standard"), pp = $("#up-price-premium")
+    if (ps) ps.textContent = p.standard
+    if (pp) pp.textContent = p.premium
+  }
+
+  function openUpgradeModal(tab) {
+    if (guest || !me) return
+    closeUmModals()
+    closeSettingsView()
+    toggleUserMenu(false)
+    if (tab === "business" || tab === "personal") upgradeTab = tab
+    markUpgradeState()
+    const m = $("#upgrade-modal")
+    if (m) { m.hidden = false; m.scrollTop = 0 }
+  }
+
+  function closeUpgradeModal() {
+    const m = $("#upgrade-modal")
+    if (m) m.hidden = true
+  }
+
+  function openCheckout(plan) {
+    const card = $("#checkout-modal")
+    if (!card) return
+    const title = $("#checkout-plan"), price = $("#checkout-price"), sub = $("#checkout-sub")
+    let label = "", val = ""
+    if (plan === "pro") { label = "God in World Plus"; val = "R$ 99,90 / mês" }
+    else if (plan === "business") {
+      const p = UP_PRICES.business[upgradeCycle]
+      label = "Business (" + (upgradeCycle === "annual" ? "anual" : "mensal") + ")"
+      val = "Padrão " + p.standard + " · Premium " + p.premium
+    }
+    if (title) title.textContent = label || "Plano"
+    if (price) price.textContent = val || "—"
+    if (sub) sub.textContent = "Escolha o plano para continuar."
+    card.hidden = false
+  }
+
   /* ------------------------------ settings view ------------------------------ */
   const SV_CHEV = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>`
   const SV_EDIT = `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>`
@@ -1299,6 +1362,7 @@
       else if (action === "custom") openCustomModal()
       else if (action === "settings") openSettingsView("security")
       else if (action === "help") openHelpModal()
+      else if (action === "upgrade") openUpgradeModal("personal")
     })
     document.addEventListener("click", (e) => {
       if (!userMenu.hidden && !e.target.closest("#user-menu") && !e.target.closest("#user-btn") && !e.target.closest('[data-nav="more"]')) toggleUserMenu(false)
@@ -1307,6 +1371,8 @@
       if (e.key === "Escape") {
         const um = document.querySelector(".um-modal:not([hidden])")
         if (um) { um.hidden = true; return }
+        const up = $("#upgrade-modal")
+        if (up && !up.hidden) { closeUpgradeModal(); return }
         const sv = $("#settings-view")
         if (sv && !sv.hidden) { closeSettingsView(); return }
         const gm = $("#guest-modal")
@@ -1394,6 +1460,32 @@
         afterPrefChange(t.dataset.prefKey, val)
       })
     }
+
+    const upModal = $("#upgrade-modal")
+    if (upModal) {
+      upModal.addEventListener("click", (e) => {
+        const tab = e.target.closest("[data-up-tab]")
+        if (tab) { upgradeTab = tab.dataset.upTab; markUpgradeState(); return }
+        const cyc = e.target.closest("[data-cycle]")
+        if (cyc) { upgradeCycle = cyc.dataset.cycle; markUpgradeState(); return }
+        const buy = e.target.closest("[data-buy]")
+        if (buy) { openCheckout(buy.dataset.buy); return }
+        if (e.target === upModal) closeUpgradeModal()
+      })
+      const upClose = $("#upgrade-close")
+      if (upClose) upClose.addEventListener("click", closeUpgradeModal)
+      const upHelp = $("#up-billing-help")
+      if (upHelp) upHelp.addEventListener("click", () => { closeUpgradeModal(); openHelpModal() })
+    }
+    ["#upgrade-btn", "#upgrade-top"].forEach((sel) => {
+      const el = $(sel)
+      if (!el) return
+      el.addEventListener("click", (e) => {
+        if (guest || !me) return
+        e.preventDefault()
+        openUpgradeModal("personal")
+      })
+    })
 
     document.querySelectorAll(".um-modal").forEach((modal) => {
       modal.addEventListener("click", (e) => {
