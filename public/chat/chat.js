@@ -1615,7 +1615,8 @@
     const ckCvv = $("#ck-cvv")
     if (ckCvv) ckCvv.addEventListener("input", () => { ckCvv.value = ckCvv.value.replace(/\D/g, "").slice(0, 4) })
 
-    ["#upgrade-btn", "#upgrade-top"].forEach((sel) => {
+    const upgradeLinks = ["#upgrade-btn", "#upgrade-top"]
+    upgradeLinks.forEach((sel) => {
       const el = $(sel)
       if (!el) return
       el.addEventListener("click", (e) => {
