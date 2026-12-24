@@ -697,7 +697,8 @@
       if (b) openSession(b.dataset.id)
     })
 
-    $("#new-chat").addEventListener("click", newChat)
+    const newChatBtn = $("#new-chat")
+    if (newChatBtn) newChatBtn.addEventListener("click", newChat)
 
     $("#side-open").addEventListener("click", () => {
       if (innerWidth <= 860) app.classList.toggle("drawer-open")
