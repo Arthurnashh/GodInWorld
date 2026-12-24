@@ -56,6 +56,34 @@
 
   function enc(s) { return encodeURIComponent(String(s || "")) }
 
+  function initialsOf(name) {
+    const parts = String(name || "").trim().split(/\s+/).filter(Boolean)
+    if (!parts.length) return "G"
+    const first = parts[0][0] || ""
+    const last = parts.length > 1 ? parts[parts.length - 1][0] : ""
+    return (first + last).toUpperCase()
+  }
+
+  const DEFAULT_ACCENT = "#d7ff3f"
+  function readPref(key, fallback) {
+    try { const v = localStorage.getItem(key); return v === null ? fallback : v } catch { return fallback }
+  }
+  function writePref(key, value) { try { localStorage.setItem(key, value) } catch {} }
+  function applyAccent(color) {
+    if (color) document.documentElement.style.setProperty("--acid", color)
+    else document.documentElement.style.removeProperty("--acid")
+  }
+  function applyFont(size) {
+    document.body.classList.toggle("font-sm", size === "sm")
+    document.body.classList.toggle("font-lg", size === "lg")
+  }
+  function applySuggests(show) { document.body.classList.toggle("hide-suggests", !show) }
+  function applyPrefs() {
+    applyAccent(readPref("giw_accent", DEFAULT_ACCENT))
+    applyFont(readPref("giw_font", "md"))
+    applySuggests(readPref("giw_suggests", "1") !== "0")
+  }
+
   async function api(method, path, body) {
     let r
     try {
@@ -259,10 +287,16 @@
     }
     const name = me?.name || "Conta"
     const plan = me?.plan || "free"
-    $("#user-name").textContent = name
-    $("#avatar").textContent = (name.trim()[0] || "G").toUpperCase()
+    const inits = initialsOf(name)
     const planLabel = PLAN_LABEL[plan] || plan
+    $("#user-name").textContent = name
+    $("#avatar").textContent = inits
     $("#user-plan").textContent = planLabel
+    const umName = $("#um-name"), umPlan = $("#um-plan"), umAvatar = $("#um-avatar"), umUpgrade = $("#um-upgrade-label")
+    if (umName) umName.textContent = name
+    if (umAvatar) umAvatar.textContent = inits
+    if (umPlan) umPlan.textContent = plan === "free" ? "Gratuito" : planLabel
+    if (umUpgrade) umUpgrade.textContent = plan === "free" ? "Fazer upgrade do plano" : "Gerenciar plano"
     const up = $("#upgrade-btn")
     const upTop = $("#upgrade-top")
     if (plan === "free") {
@@ -642,6 +676,75 @@
     userBtn.setAttribute("aria-expanded", show ? "true" : "false")
   }
 
+  function closeUmModals() {
+    document.querySelectorAll(".um-modal").forEach((m) => { m.hidden = true })
+  }
+  function openUmModal(id) {
+    closeUmModals()
+    const m = $("#" + id)
+    if (!m) return
+    m.hidden = false
+  }
+  function showErr(el, msg) {
+    if (!el) return
+    el.textContent = msg
+    el.hidden = false
+  }
+  function hideErr(el) {
+    if (!el) return
+    el.textContent = ""
+    el.hidden = true
+  }
+
+  function openProfileModal() {
+    if (guest || !me) return
+    const name = me.name || ""
+    const plan = me.plan || "free"
+    const planLabel = plan === "free" ? "Gratuito" : (PLAN_LABEL[plan] || plan)
+    $("#pf-avatar").textContent = initialsOf(name)
+    $("#pf-view-name").textContent = name || "Conta"
+    $("#pf-view-email").textContent = me.email || ""
+    $("#pf-plan-badge").textContent = "Plano " + planLabel
+    $("#pf-since-badge").textContent = "Membro desde " + (me.createdAt ? new Date(me.createdAt).toLocaleDateString("pt-BR") : "—")
+    $("#pf-name").value = name
+    $("#pf-email").value = me.email || ""
+    hideErr($("#profile-err"))
+    const btn = $("#profile-save")
+    if (btn) { btn.disabled = false; btn.textContent = "Salvar alterações" }
+    openUmModal("profile-modal")
+    setTimeout(() => { try { const i = $("#pf-name"); i.focus(); i.select() } catch {} }, 40)
+  }
+
+  function markCustomSelections() {
+    const accent = readPref("giw_accent", DEFAULT_ACCENT)
+    document.querySelectorAll("#accent-swatches [data-accent]").forEach((b) => {
+      const on = b.dataset.accent.toLowerCase() === accent.toLowerCase()
+      b.classList.toggle("selected", on)
+      b.setAttribute("aria-pressed", on ? "true" : "false")
+    })
+    const font = readPref("giw_font", "md")
+    document.querySelectorAll("#font-seg [data-font]").forEach((b) => {
+      const on = b.dataset.font === font
+      b.classList.toggle("selected", on)
+      b.setAttribute("aria-pressed", on ? "true" : "false")
+    })
+    const cb = $("#pref-suggests")
+    if (cb) cb.checked = readPref("giw_suggests", "1") !== "0"
+  }
+  function openCustomModal() {
+    markCustomSelections()
+    openUmModal("custom-modal")
+  }
+  function openSettingsModal() {
+    const f = $("#settings-form")
+    if (f) f.reset()
+    hideErr($("#settings-err"))
+    const btn = $("#settings-save")
+    if (btn) { btn.disabled = false; btn.textContent = "Salvar senha" }
+    openUmModal("settings-modal")
+  }
+  function openHelpModal() { openUmModal("help-modal") }
+
   function setWebToggle(on) {
     if (!webBtn) return
     webBtn.setAttribute("aria-pressed", on ? "true" : "false")
@@ -727,11 +830,23 @@
       if (guest) { openGuestModal(); return }
       toggleUserMenu()
     })
+    userMenu.addEventListener("click", (e) => {
+      const item = e.target.closest("[data-menu]")
+      if (!item) return
+      const action = item.dataset.menu
+      toggleUserMenu(false)
+      if (action === "profile") openProfileModal()
+      else if (action === "custom") openCustomModal()
+      else if (action === "settings") openSettingsModal()
+      else if (action === "help") openHelpModal()
+    })
     document.addEventListener("click", (e) => {
       if (!userMenu.hidden && !e.target.closest("#user-menu") && !e.target.closest("#user-btn") && !e.target.closest('[data-nav="more"]')) toggleUserMenu(false)
     })
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
+        const um = document.querySelector(".um-modal:not([hidden])")
+        if (um) { um.hidden = true; return }
         const gm = $("#guest-modal")
         if (gm && !gm.hidden) { closeGuestModal(); return }
         const mm = $("#mem-modal")
@@ -771,6 +886,99 @@
         const b = e.target.closest("[data-del-mem]")
         if (!b) return
         try { await api("DELETE", "/api/site/memories?id=" + enc(b.dataset.delMem), {}) ; refreshMemories() } catch (err) { toast("Não foi possível apagar: " + err.message) }
+      })
+    }
+
+    document.querySelectorAll(".um-modal").forEach((modal) => {
+      modal.addEventListener("click", (e) => {
+        if (e.target === modal || e.target.closest("[data-close-modal]")) modal.hidden = true
+      })
+    })
+
+    const profileForm = $("#profile-form")
+    if (profileForm) {
+      profileForm.addEventListener("submit", async (e) => {
+        e.preventDefault()
+        if (guest || !me) return
+        const err = $("#profile-err"), btn = $("#profile-save")
+        const name = ($("#pf-name").value || "").trim()
+        if (name.length < 2) return showErr(err, "Informe seu nome (mínimo 2 caracteres).")
+        if (name.length > 80) return showErr(err, "Nome muito longo (máximo 80 caracteres).")
+        hideErr(err)
+        btn.disabled = true
+        const prev = btn.textContent
+        btn.textContent = "Salvando..."
+        try {
+          const r = await api("PATCH", "/api/auth/me", { name })
+          me = r?.data || { ...me, name }
+          paintUser()
+          $("#profile-modal").hidden = true
+          toast("Perfil atualizado.")
+        } catch (ex) {
+          showErr(err, ex.message || "Não foi possível salvar.")
+          btn.disabled = false
+          btn.textContent = prev
+        }
+      })
+    }
+
+    const accentWrap = $("#accent-swatches")
+    if (accentWrap) {
+      accentWrap.addEventListener("click", (e) => {
+        const b = e.target.closest("[data-accent]")
+        if (!b) return
+        const color = b.dataset.accent
+        writePref("giw_accent", color)
+        applyAccent(color)
+        markCustomSelections()
+      })
+    }
+    const fontSeg = $("#font-seg")
+    if (fontSeg) {
+      fontSeg.addEventListener("click", (e) => {
+        const b = e.target.closest("[data-font]")
+        if (!b) return
+        writePref("giw_font", b.dataset.font)
+        applyFont(b.dataset.font)
+        markCustomSelections()
+      })
+    }
+    const prefSuggests = $("#pref-suggests")
+    if (prefSuggests) {
+      prefSuggests.addEventListener("change", () => {
+        const show = prefSuggests.checked
+        writePref("giw_suggests", show ? "1" : "0")
+        applySuggests(show)
+      })
+    }
+
+    const settingsForm = $("#settings-form")
+    if (settingsForm) {
+      settingsForm.addEventListener("submit", async (e) => {
+        e.preventDefault()
+        if (guest || !me) return
+        const err = $("#settings-err"), btn = $("#settings-save")
+        const cur = $("#st-cur").value || ""
+        const nw = $("#st-new").value || ""
+        const cf = $("#st-conf").value || ""
+        if (!cur) return showErr(err, "Informe sua senha atual.")
+        if (nw.length < 8) return showErr(err, "A nova senha precisa ter pelo menos 8 caracteres.")
+        if (nw !== cf) return showErr(err, "A confirmação da nova senha não confere.")
+        hideErr(err)
+        btn.disabled = true
+        const prev = btn.textContent
+        btn.textContent = "Salvando..."
+        try {
+          const r = await api("PATCH", "/api/auth/me", { currentPassword: cur, newPassword: nw })
+          me = r?.data || me
+          settingsForm.reset()
+          $("#settings-modal").hidden = true
+          toast("Senha alterada.")
+        } catch (ex) {
+          showErr(err, ex.message || "Não foi possível alterar a senha.")
+          btn.disabled = false
+          btn.textContent = prev
+        }
       })
     }
 
@@ -815,6 +1023,7 @@
       try { guestUsed = localStorage.getItem("giw_guest_used") === "1" } catch {}
       document.body.classList.add("is-guest")
     }
+    applyPrefs()
     paintUser()
 
     try { if (localStorage.getItem("giw_web") === "1") setWebToggle(true) } catch {}
