@@ -40,6 +40,8 @@
   let guest = false
   let guestUsed = false
   let guestModalTimer = null
+  let settingsPane = "security"
+  let settingsUsageTab = "overview"
 
   /* ------------------------------ helpers ------------------------------ */
   function toast(msg) {
@@ -78,10 +80,12 @@
     document.body.classList.toggle("font-lg", size === "lg")
   }
   function applySuggests(show) { document.body.classList.toggle("hide-suggests", !show) }
+  function applyDictation(on) { document.body.classList.toggle("dictation-off", !on) }
   function applyPrefs() {
     applyAccent(readPref("giw_accent", DEFAULT_ACCENT))
     applyFont(readPref("giw_font", "md"))
     applySuggests(readPref("giw_suggests", "1") !== "0")
+    applyDictation(readPref("giw_dictation", "1") !== "0")
   }
 
   async function api(method, path, body) {
@@ -297,6 +301,9 @@
     if (umAvatar) umAvatar.textContent = inits
     if (umPlan) umPlan.textContent = plan === "free" ? "Gratuito" : planLabel
     if (umUpgrade) umUpgrade.textContent = plan === "free" ? "Fazer upgrade do plano" : "Gerenciar plano"
+    const svName = $("#sv-name"), svAvatar = $("#sv-avatar")
+    if (svName) svName.textContent = name
+    if (svAvatar) svAvatar.textContent = inits
     const up = $("#upgrade-btn")
     const upTop = $("#upgrade-top")
     if (plan === "free") {
@@ -745,6 +752,459 @@
   }
   function openHelpModal() { openUmModal("help-modal") }
 
+  /* ------------------------------ settings view ------------------------------ */
+  const SV_CHEV = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>`
+  const SV_EDIT = `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>`
+
+  function prefToggle(key, label, def = "0") {
+    const on = readPref(key, def) !== "0"
+    return `<label class="um-toggle sv-switch" title="${esc(label)}"><input type="checkbox" data-pref-key="${key}" aria-label="${esc(label)}"${on ? " checked" : ""}><i></i></label>`
+  }
+  function prefSelect(key, options, def, label) {
+    const cur = readPref(key, def)
+    return `<select class="sv-select" data-pref-key="${key}" aria-label="${esc(label)}">${options.map(([v, t]) => `<option value="${esc(v)}"${String(v) === String(cur) ? " selected" : ""}>${esc(t)}</option>`).join("")}</select>`
+  }
+  function planNameOf(plan) {
+    return plan === "pro" ? "God in World Pro" : plan === "team" ? "God in World Time" : "God in World Free"
+  }
+  function planLabelShort(plan) {
+    return plan === "pro" ? "Pro" : plan === "team" ? "Time" : "Gratuito"
+  }
+  function planPrice(plan) {
+    return plan === "pro" ? "R$ 39,90 / mês" : plan === "team" ? "R$ 99,90 / mês" : "R$ 0 / mês"
+  }
+  function handleOf(user) {
+    const email = String(user?.email || "")
+    const local = email.split("@")[0] || ""
+    const base = local || String(user?.name || "usuario").toLowerCase().replace(/[^a-z0-9]+/g, "")
+    return "@" + base
+  }
+  function usageTabs(active) {
+    return `<div class="sv-tabs" role="tablist">
+      <button type="button" role="tab" class="${active === "overview" ? "active" : ""}" data-sv-tab="overview">Visão geral</button>
+      <button type="button" role="tab" class="${active === "analytics" ? "active" : ""}" data-sv-tab="analytics">Análises</button>
+    </div>`
+  }
+
+  function renderSettingsPane(pane) {
+    const user = me || {}
+    const name = String(user.name || "Conta")
+    const email = String(user.email || "")
+    const plan = user.plan || "free"
+    const planLabel = planLabelShort(plan)
+    const chev = SV_CHEV
+
+    if (pane === "usage") {
+      const tab = settingsUsageTab === "analytics" ? "analytics" : "overview"
+      const days = Math.max(0, 30 - new Date().getDate())
+      const analytics = `<div class="sv-stats">
+          <div class="sv-stat"><span>Conversas recentes</span><b>${recents.length}</b></div>
+          <div class="sv-stat"><span>Plano atual</span><b>${esc(planLabel)}</b></div>
+          <div class="sv-stat"><span>Mensagens nesta conversa</span><b>${rendered.length}</b></div>
+        </div>
+        <div class="sv-empty">As estatísticas consideram as conversas carregadas neste dispositivo.</div>`
+      const overview = `<section class="sv-section">
+          <h2>Seu plano</h2>
+          <div class="sv-list">
+            <div class="sv-row">
+              <div class="sv-row-main"><div class="sv-row-title">${esc(planNameOf(plan))}</div><div class="sv-row-sub">${esc(planPrice(plan))}</div></div>
+              <a class="sv-btn" href="/#planos">Ver planos</a>
+            </div>
+          </div>
+        </section>
+        <section class="sv-section">
+          <h2>Limites do plano</h2>
+          <p class="sv-desc">Seu plano inclui acesso ao God in World neste chat. Para usar mais recursos, <a class="sv-inline-link" href="/#planos">faça upgrade do seu plano</a>.</p>
+          <div class="sv-metric-card">
+            <div class="sv-metric-head">
+              <div class="sv-row-main"><div class="sv-row-title">Limite de uso mensal</div><div class="sv-row-sub">Reinicia em ${days} dias e 0 h</div></div>
+              <span class="sv-muted">100% restante</span>
+            </div>
+            <div class="sv-progress"><i></i></div>
+          </div>
+        </section>
+        <section class="sv-section">
+          <h2>Redefinições do limite de uso</h2>
+          <p class="sv-desc">Use uma redefinição para restaurar seu limite de 5 horas, seu limite semanal ou ambos</p>
+          <div class="sv-reset-head"><span><b>Disponível</b> 0</span><span><b>Histórico</b></span><span class="sv-muted">Últimos 30 dias</span></div>
+          <div class="sv-empty">Nenhuma atividade de redefinições acumuladas nos últimos 30 dias</div>
+        </section>`
+      return `<div class="sv-pane"><h1>Uso</h1><p class="sv-lead">Acompanhe seu uso e confira seus limites</p>${usageTabs(tab)}${tab === "analytics" ? analytics : overview}</div>`
+    }
+
+    if (pane === "billing") {
+      const paid = plan !== "free"
+      return `<div class="sv-pane">
+        <h1>Faturamento</h1>
+        <p class="sv-lead">Confira os detalhes da sua assinatura e pagamento</p>
+        <section class="sv-section">
+          <div class="sv-card-row">
+            <div class="sv-row-main"><div class="sv-row-title">${paid ? esc(planNameOf(plan)) : "God in World Gratuito"}</div><div class="sv-row-sub">${paid ? "Sua assinatura está ativa." : "Inteligência para tarefas do dia a dia"}</div></div>
+            <a class="sv-btn" href="/#planos">✦ ${paid ? "Gerenciar plano" : "Fazer upgrade"}</a>
+          </div>
+        </section>
+        <section class="sv-section">
+          <h2>Histórico de transações</h2>
+          <div class="sv-empty">Nenhuma transação registrada.</div>
+        </section>
+        <section class="sv-section">
+          <h2>Informações de faturamento</h2>
+          <div class="sv-list">
+            <div class="sv-row">
+              <div class="sv-row-main"><div class="sv-row-title">E-mail de faturamento</div><div class="sv-row-sub">${esc(email || "Não informado")}</div></div>
+              <button type="button" class="sv-btn" data-action="billing-edit">Editar</button>
+            </div>
+            <div class="sv-row">
+              <div class="sv-row-main"><div class="sv-row-title">Nome</div><div class="sv-row-sub">${esc(name)}</div></div>
+            </div>
+            <div class="sv-row">
+              <div class="sv-row-main"><div class="sv-row-title">Endereço de faturamento</div><div class="sv-row-sub">Não informado</div></div>
+            </div>
+          </div>
+        </section>
+        <section class="sv-section">
+          <div class="sv-card-row">
+            <div class="sv-row-main"><div class="sv-row-title">Formas de pagamento</div><div class="sv-row-sub">Nenhuma forma de pagamento salva</div></div>
+            <a class="sv-btn" href="/#planos">Adicionar novo</a>
+          </div>
+        </section>
+        <section class="sv-section">
+          <h2>Cancelar plano</h2>
+          <p class="sv-desc">Se você cancelar, manterá acesso total aos recursos do plano até o fim do período de faturamento.</p>
+          <button type="button" class="sv-btn danger" data-action="cancel-plan"${paid ? "" : " disabled"}>${paid ? "Cancelar plano" : "Plano gratuito"}</button>
+        </section>
+      </div>`
+    }
+
+    if (pane === "voice") {
+      return `<div class="sv-pane">
+        <h1>Voz</h1>
+        <p class="sv-lead">Configure o chat por voz e o ditado</p>
+        <section class="sv-section">
+          <div class="sv-list">
+            <div class="sv-row">
+              <div class="sv-row-main"><div class="sv-row-title">Voz</div><div class="sv-row-sub">Escolha a voz usada no chat por voz e na leitura em voz alta</div></div>
+              ${prefSelect("giw_voice", [["default", "Padrão"], ["suave", "Suave"], ["natural", "Natural"], ["grave", "Grave"]], "default", "Voz")}
+            </div>
+            <div class="sv-row">
+              <div class="sv-row-main"><div class="sv-row-title">Idioma</div><div class="sv-row-sub">Escolha o idioma que você fala ou deixe o God in World detectá-lo</div></div>
+              ${prefSelect("giw_voice_lang", [["auto", "Detectar automaticamente"], ["pt-BR", "Português (Brasil)"], ["en-US", "English (US)"], ["es-ES", "Español"]], "auto", "Idioma")}
+            </div>
+          </div>
+        </section>
+        <section class="sv-section">
+          <h2>Ditado</h2>
+          <div class="sv-list">
+            <div class="sv-row">
+              <div class="sv-row-main"><div class="sv-row-title">Ativar ditado</div><div class="sv-row-sub">Use o ditado no campo de mensagem do chat.</div></div>
+              ${prefToggle("giw_dictation", "Ativar ditado", "1")}
+            </div>
+            <div class="sv-row">
+              <div class="sv-row-main"><div class="sv-row-title">Ditar no God in World</div><div class="sv-row-sub">Escolha quando o ditado fica disponível no chat</div></div>
+              ${prefSelect("giw_dict_mode", [["auto", "Automático"], ["on", "Ativado"], ["off", "Desativado"]], "auto", "Ditar no God in World")}
+            </div>
+            <div class="sv-row">
+              <div class="sv-row-main"><div class="sv-row-title">Sempre mostrar a transcrição em tempo real</div><div class="sv-row-sub">Mostrar a transcrição desde o início do ditado</div></div>
+              ${prefToggle("giw_dict_live", "Transcrição em tempo real", "0")}
+            </div>
+          </div>
+        </section>
+        <section class="sv-section">
+          <h2>Gravações recentes</h2>
+          <div class="sv-empty">Ainda não há gravações</div>
+        </section>
+        <section class="sv-section">
+          <div class="sv-row sv-row-plain">
+            <div class="sv-row-main"><div class="sv-row-title">Dicionário de voz</div><div class="sv-row-sub">Palavras ou frases que o ditado deve reconhecer</div></div>
+            <button type="button" class="sv-btn" data-action="voice-dict">Gerenciar</button>
+          </div>
+        </section>
+        <section class="sv-section">
+          <h2>Leitura em voz alta</h2>
+          <div class="sv-list">
+            <div class="sv-row">
+              <div class="sv-row-main"><div class="sv-row-title">Modelo</div><div class="sv-row-sub">Escolha como o God in World lê as respostas escritas em voz alta</div></div>
+              ${prefSelect("giw_tts_model", [["latest", "Mais recente"], ["fast", "Rápido"], ["natural", "Natural"]], "latest", "Modelo de leitura")}
+            </div>
+          </div>
+        </section>
+      </div>`
+    }
+
+    if (pane === "account") {
+      const sideValue = (value, action, actionLabel, edit = true) => `<div class="sv-row-side"><span>${esc(value)}</span>${edit ? `<button type="button" class="sv-icon-btn" data-action="${action}" aria-label="${esc(actionLabel)}" title="${esc(actionLabel)}">${SV_EDIT}</button>` : ""}</div>`
+      return `<div class="sv-pane">
+        <h1>Conta</h1>
+        <p class="sv-lead">Confira os detalhes da sua conta</p>
+        <section class="sv-section">
+          <h2>Detalhes</h2>
+          <div class="sv-list">
+            <div class="sv-row">
+              <div class="sv-row-main"><div class="sv-row-title">Nome</div><div class="sv-row-sub">O nome associado à sua conta</div></div>
+              ${sideValue(name, "edit-profile", "Editar nome")}
+            </div>
+            <div class="sv-row">
+              <div class="sv-row-main"><div class="sv-row-title">Nome de usuário</div><div class="sv-row-sub">Seu nome de usuário exclusivo no God in World</div></div>
+              ${sideValue(handleOf(user), "edit-handle", "Nome de usuário")}
+            </div>
+            <div class="sv-row">
+              <div class="sv-row-main"><div class="sv-row-title">E-mail</div><div class="sv-row-sub">O endereço de e-mail vinculado à sua conta</div></div>
+              ${sideValue(email || "Não informado", "edit-email", "Editar e-mail")}
+            </div>
+            <div class="sv-row">
+              <div class="sv-row-main"><div class="sv-row-title">Plano</div><div class="sv-row-sub">O plano do seu espaço de trabalho atual</div></div>
+              <div class="sv-row-side"><span>${esc(planLabel)}</span></div>
+            </div>
+            <div class="sv-row">
+              <div class="sv-row-main"><div class="sv-row-title">Idade</div><div class="sv-row-sub">A faixa etária usada para aplicar proteções à conta</div></div>
+              <div class="sv-row-side"><span>18 anos ou mais</span></div>
+            </div>
+          </div>
+        </section>
+        <section class="sv-section">
+          <h2>Perfil do criador</h2>
+          <div class="sv-list">
+            <div class="sv-row">
+              <div class="sv-row-main"><div class="sv-row-title">Perfil do criador</div><div class="sv-row-sub">O nome de exibição no seu perfil público</div></div>
+              ${sideValue(name, "edit-profile", "Editar perfil")}
+            </div>
+          </div>
+        </section>
+        <section class="sv-section">
+          <h2>Excluir conta</h2>
+          <div class="sv-list">
+            <div class="sv-row">
+              <div class="sv-row-main"><div class="sv-row-title">Exclusão permanente</div><div class="sv-row-sub">Exclua permanentemente sua conta e seus dados</div></div>
+              <button type="button" class="sv-btn danger" data-action="delete-account">Excluir</button>
+            </div>
+          </div>
+        </section>
+      </div>`
+    }
+
+    if (pane === "general") {
+      return `<div class="sv-pane">
+        <h1>Geral</h1>
+        <p class="sv-lead">Configure as preferências gerais do God in World</p>
+        <section class="sv-section">
+          <div class="sv-list">
+            <div class="sv-row"><div class="sv-row-main"><div class="sv-row-title">Idioma</div><div class="sv-row-sub">Idioma da interface do chat</div></div>${prefSelect("giw_lang", [["pt-BR", "Português (Brasil)"], ["en-US", "English (US)"], ["es-ES", "Español"]], "pt-BR", "Idioma")}</div>
+            <div class="sv-row"><div class="sv-row-main"><div class="sv-row-title">Tema</div><div class="sv-row-sub">Aparência da interface</div></div>${prefSelect("giw_theme", [["dark", "Escuro"], ["system", "Seguir o sistema"]], "dark", "Tema")}</div>
+            <div class="sv-row"><div class="sv-row-main"><div class="sv-row-title">Abrir links externos em nova aba</div><div class="sv-row-sub">Links de sites externos nas respostas</div></div>${prefToggle("giw_external", "Abrir links externos", "1")}</div>
+          </div>
+        </section>
+      </div>`
+    }
+
+    if (pane === "appearance") {
+      return `<div class="sv-pane">
+        <h1>Aparência</h1>
+        <p class="sv-lead">Ajuste o visual do chat</p>
+        <section class="sv-section">
+          <div class="sv-list">
+            <div class="sv-row"><div class="sv-row-main"><div class="sv-row-title">Tema</div><div class="sv-row-sub">O chat usa o tema escuro.</div></div><span class="sv-pill">Escuro</span></div>
+            <div class="sv-row"><div class="sv-row-main"><div class="sv-row-title">Cor de destaque e tamanho do texto</div><div class="sv-row-sub">Personalize as cores e a leitura das mensagens</div></div><button type="button" class="sv-btn" data-action="open-custom">Abrir personalização</button></div>
+          </div>
+        </section>
+      </div>`
+    }
+
+    if (pane === "notifications") {
+      return `<div class="sv-pane">
+        <h1>Notificações</h1>
+        <p class="sv-lead">Escolha quais avisos você quer receber</p>
+        <section class="sv-section">
+          <div class="sv-list">
+            <div class="sv-row"><div class="sv-row-main"><div class="sv-row-title">Avisos de respostas</div><div class="sv-row-sub">Receba um aviso quando uma resposta longa terminar</div></div>${prefToggle("giw_notif_replies", "Avisos de respostas", "1")}</div>
+            <div class="sv-row"><div class="sv-row-main"><div class="sv-row-title">Novidades e atualizações</div><div class="sv-row-sub">Fique por dentro de novos recursos do God in World</div></div>${prefToggle("giw_notif_news", "Novidades e atualizações", "0")}</div>
+          </div>
+        </section>
+      </div>`
+    }
+
+    if (pane === "personalization") {
+      return `<div class="sv-pane">
+        <h1>Personalização</h1>
+        <p class="sv-lead">Deixe o chat com a sua cara</p>
+        <section class="sv-section">
+          <div class="sv-list">
+            <div class="sv-row"><div class="sv-row-main"><div class="sv-row-title">Personalização</div><div class="sv-row-sub">Escolha a cor de destaque, o tamanho do texto e as sugestões de mensagem</div></div><button type="button" class="sv-btn" data-action="open-custom">Personalizar</button></div>
+          </div>
+        </section>
+      </div>`
+    }
+
+    if (pane === "mascots") {
+      return `<div class="sv-pane">
+        <h1>Mascotes</h1>
+        <p class="sv-lead">Escolha como os mascotes aparecem</p>
+        <section class="sv-section">
+          <div class="sv-list">
+            <div class="sv-row"><div class="sv-row-main"><div class="sv-row-title">Exibir mascotes</div><div class="sv-row-sub">Mostra o mascote do God in World no aplicativo desktop</div></div>${prefToggle("giw_mascot", "Exibir mascotes", "1")}</div>
+          </div>
+        </section>
+      </div>`
+    }
+
+    if (pane === "keyboard") {
+      return `<div class="sv-pane">
+        <h1>Teclado</h1>
+        <p class="sv-lead">Atalhos de teclado do chat</p>
+        <section class="sv-section">
+          <div class="sv-list">
+            <div class="sv-row"><div class="sv-row-main"><div class="sv-row-title">Enviar mensagem</div></div><span class="sv-keys">Enter</span></div>
+            <div class="sv-row"><div class="sv-row-main"><div class="sv-row-title">Quebrar linha</div></div><span class="sv-keys">Shift + Enter</span></div>
+            <div class="sv-row"><div class="sv-row-main"><div class="sv-row-title">Fechar menus e janelas</div></div><span class="sv-keys">Esc</span></div>
+          </div>
+        </section>
+      </div>`
+    }
+
+    if (pane === "parental") {
+      return `<div class="sv-pane"><h1>Controles parentais</h1><p class="sv-lead">Gerencie a experiência de contas supervisionadas</p><section class="sv-section"><div class="sv-empty">Nenhuma conta supervisionada vinculada.</div></section></div>`
+    }
+
+    if (pane === "trusted") {
+      return `<div class="sv-pane"><h1>Contato de confiança</h1><p class="sv-lead">Escolha alguém de confiança para ser contatado se necessário</p><section class="sv-section"><div class="sv-list"><div class="sv-row"><div class="sv-row-main"><div class="sv-row-title">E-mail do contato</div><div class="sv-row-sub">O contato só será usado em situações de segurança da conta</div></div><input class="sv-input" type="email" data-pref-key="giw_trusted_email" value="${esc(readPref("giw_trusted_email", ""))}" placeholder="email@exemplo.com" aria-label="E-mail do contato de confiança"></div></div></section></div>`
+    }
+
+    if (pane === "wellbeing") {
+      return `<div class="sv-pane"><h1>Segurança e bem-estar</h1><p class="sv-lead">Recursos para usar o God in World com equilíbrio</p><section class="sv-section"><div class="sv-list"><div class="sv-row"><div class="sv-row-main"><div class="sv-row-title">Lembretes de pausa</div><div class="sv-row-sub">Faça pausas regularmente durante o uso.</div></div><span class="sv-pill">Em breve</span></div></div></section></div>`
+    }
+
+    if (pane === "archived") {
+      return `<div class="sv-pane"><h1>Chats arquivados</h1><p class="sv-lead">Conversas arquivadas ficam guardadas aqui</p><section class="sv-section"><div class="sv-empty">Nenhum chat arquivado.</div></section></div>`
+    }
+
+    if (pane === "storage") {
+      return `<div class="sv-pane"><h1>Armazenamento do God in World</h1><p class="sv-lead">Veja como seus dados são armazenados</p><section class="sv-section"><div class="sv-list"><div class="sv-row"><div class="sv-row-main"><div class="sv-row-title">Conversas e conta</div><div class="sv-row-sub">Salvas na nuvem com segurança na sua conta</div></div></div><div class="sv-row"><div class="sv-row-main"><div class="sv-row-title">Preferências</div><div class="sv-row-sub">Salvas neste navegador</div></div></div></div></section></div>`
+    }
+
+    if (pane === "data") {
+      return `<div class="sv-pane"><h1>Controles de dados</h1><p class="sv-lead">Escolha como seus dados são usados</p><section class="sv-section"><div class="sv-list"><div class="sv-row"><div class="sv-row-main"><div class="sv-row-title">Melhorar os modelos</div><div class="sv-row-sub">Permitir o uso de conversas para melhorar os modelos</div></div>${prefToggle("giw_data_improve", "Melhorar os modelos", "0")}</div><div class="sv-row"><div class="sv-row-main"><div class="sv-row-title">Personalização</div><div class="sv-row-sub">Usar suas preferências para personalizar respostas</div></div>${prefToggle("giw_data_personalization", "Personalização", "1")}</div></div></section></div>`
+    }
+
+    return `<div class="sv-pane">
+      <h1>Segurança e login</h1>
+      <p class="sv-lead">Gerencie como você entra na sua conta e quais aplicativos podem acessá-la</p>
+      <section class="sv-section">
+        <h2>Recomendações de segurança</h2>
+        <div class="sv-card">
+          <button type="button" class="sv-row sv-row-btn" data-action="add-passkey">
+            <span class="sv-row-main"><span class="sv-row-title">Adicionar chave de acesso</span><span class="sv-row-sub">Entre com mais rapidez e segurança.</span></span>
+            <span class="sv-row-side"><span class="sv-dot"></span>${chev}</span>
+          </button>
+          <button type="button" class="sv-row sv-row-btn" data-action="sessions">
+            <span class="sv-row-main"><span class="sv-row-title">Confira onde você está conectado</span><span class="sv-row-sub">Saia de qualquer dispositivo que você não reconheça.</span></span>
+            <span class="sv-row-side"><span class="sv-dot"></span>${chev}</span>
+          </button>
+        </div>
+      </section>
+      <section class="sv-section">
+        <h2>Formas de entrar</h2>
+        <div class="sv-list">
+          <div class="sv-row">
+            <div class="sv-row-main"><div class="sv-row-title">Chaves de acesso e de segurança</div><div class="sv-row-sub">Use uma alternativa para as senhas resistente a phishing</div></div>
+            <button type="button" class="sv-link" data-action="add-passkey">Adicionar ${chev}</button>
+          </div>
+          <div class="sv-row">
+            <div class="sv-row-main"><div class="sv-row-title">Senha</div><div class="sv-row-sub">Gerencie a senha que você usa para entrar</div></div>
+            <button type="button" class="sv-link" data-action="change-password">Alterar ${chev}</button>
+          </div>
+        </div>
+      </section>
+      <section class="sv-section">
+        <div class="sv-list">
+          <div class="sv-row">
+            <div class="sv-row-main"><div class="sv-row-title">PIN da conta</div><div class="sv-row-sub">Controle como você acessa seus chats bloqueados.</div></div>
+            <button type="button" class="sv-icon-link" data-action="pin" aria-label="PIN da conta">${chev}</button>
+          </div>
+        </div>
+      </section>
+      <section class="sv-section">
+        <h2>Autenticação multifator (MFA)</h2>
+        <div class="sv-list">
+          <div class="sv-row">
+            <div class="sv-row-main"><div class="sv-row-title">Aplicativo autenticador</div><div class="sv-row-sub">Use códigos de uso único de um aplicativo autenticador</div></div>
+            ${prefToggle("giw_mfa_app", "Aplicativo autenticador")}
+          </div>
+          <div class="sv-row">
+            <div class="sv-row-main"><div class="sv-row-title">Mensagem de texto</div><div class="sv-row-sub">Receba códigos de verificação de 6 dígitos por SMS ou WhatsApp, conforme o código do seu país</div></div>
+            ${prefToggle("giw_mfa_sms", "Mensagem de texto")}
+          </div>
+        </div>
+      </section>
+      <section class="sv-section">
+        <h2>Sessões</h2>
+        <div class="sv-list">
+          <div class="sv-row">
+            <div class="sv-row-main"><div class="sv-row-title">Este navegador</div><div class="sv-row-sub">Sessão atual · conectado agora</div></div>
+            <span class="sv-pill">Ativa</span>
+          </div>
+        </div>
+      </section>
+    </div>`
+  }
+
+  function openSettingsPane(pane) {
+    const nav = $("#sv-nav")
+    if (!nav) return
+    const items = Array.from(nav.querySelectorAll("[data-pane]"))
+    let target = String(pane || "security")
+    if (!items.some((b) => b.dataset.pane === target)) target = "security"
+    items.forEach((b) => b.classList.toggle("active", b.dataset.pane === target))
+    settingsPane = target
+    const main = $("#sv-main")
+    if (main) { main.innerHTML = renderSettingsPane(target); main.scrollTop = 0 }
+  }
+
+  function openSettingsView(pane = "security") {
+    const shell = $("#settings-view")
+    if (!shell) return
+    closeUmModals()
+    toggleUserMenu(false)
+    const svName = $("#sv-name"), svAvatar = $("#sv-avatar")
+    if (svName) svName.textContent = me?.name || "Conta"
+    if (svAvatar) svAvatar.textContent = initialsOf(me?.name || "Conta")
+    const search = $("#sv-search")
+    if (search) search.value = ""
+    document.querySelectorAll("#sv-nav .sv-group").forEach((g) => { g.hidden = false })
+    document.querySelectorAll("#sv-nav .sv-nav-item").forEach((b) => { b.hidden = false })
+    shell.hidden = false
+    settingsPane = pane
+    openSettingsPane(pane)
+  }
+
+  function closeSettingsView() {
+    const shell = $("#settings-view")
+    if (shell) shell.hidden = true
+  }
+
+  function afterPrefChange(key, val) {
+    if (key === "giw_accent") applyAccent(val)
+    else if (key === "giw_font") applyFont(val)
+    else if (key === "giw_suggests") applySuggests(val === "1")
+    else if (key === "giw_dictation") applyDictation(val === "1")
+  }
+
+  function handleSettingsAction(action) {
+    if (action === "change-password") return openSettingsModal()
+    if (action === "open-custom") return openCustomModal()
+    if (action === "edit-profile") return openProfileModal()
+    if (action === "edit-email") return toast("O e-mail vinculado à conta não pode ser alterado por aqui.")
+    if (action === "edit-handle") return toast("Seu nome de usuário é gerado a partir do e-mail da conta.")
+    if (action === "add-passkey") return toast("As chaves de acesso estarão disponíveis em breve.")
+    if (action === "sessions") return toast("Você está conectado apenas neste navegador no momento.")
+    if (action === "pin") return toast("O PIN da conta fica disponível no aplicativo God in World para desktop.")
+    if (action === "billing-edit") return toast("Para alterar dados de faturamento, fale com o suporte: arthurnash443@gmail.com.")
+    if (action === "cancel-plan") {
+      if (me && me.plan && me.plan !== "free") return toast("Para cancelar seu plano, fale com o suporte: arthurnash443@gmail.com.")
+      return toast("Você já está no plano gratuito.")
+    }
+    if (action === "voice-dict") return toast("Nenhuma palavra personalizada no dicionário de voz.")
+    if (action === "delete-account") return toast("Para excluir sua conta, fale com o suporte: arthurnash443@gmail.com.")
+  }
+
   function setWebToggle(on) {
     if (!webBtn) return
     webBtn.setAttribute("aria-pressed", on ? "true" : "false")
@@ -837,7 +1297,7 @@
       toggleUserMenu(false)
       if (action === "profile") openProfileModal()
       else if (action === "custom") openCustomModal()
-      else if (action === "settings") openSettingsModal()
+      else if (action === "settings") openSettingsView("security")
       else if (action === "help") openHelpModal()
     })
     document.addEventListener("click", (e) => {
@@ -847,6 +1307,8 @@
       if (e.key === "Escape") {
         const um = document.querySelector(".um-modal:not([hidden])")
         if (um) { um.hidden = true; return }
+        const sv = $("#settings-view")
+        if (sv && !sv.hidden) { closeSettingsView(); return }
         const gm = $("#guest-modal")
         if (gm && !gm.hidden) { closeGuestModal(); return }
         const mm = $("#mem-modal")
@@ -889,6 +1351,50 @@
       })
     }
 
+    const svBack = $("#sv-back")
+    if (svBack) svBack.addEventListener("click", closeSettingsView)
+    const svUserrow = $("#sv-userrow")
+    if (svUserrow) svUserrow.addEventListener("click", () => openSettingsPane("account"))
+    const svNav = $("#sv-nav")
+    if (svNav) {
+      svNav.addEventListener("click", (e) => {
+        const b = e.target.closest("[data-pane]")
+        if (!b) return
+        openSettingsPane(b.dataset.pane)
+      })
+    }
+    const svSearch = $("#sv-search")
+    if (svSearch) {
+      svSearch.addEventListener("input", () => {
+        const q = svSearch.value.trim().toLowerCase()
+        document.querySelectorAll("#sv-nav .sv-group").forEach((g) => {
+          let any = false
+          g.querySelectorAll(".sv-nav-item").forEach((item) => {
+            const match = !q || (item.textContent || "").toLowerCase().includes(q)
+            item.hidden = !match
+            if (match) any = true
+          })
+          g.hidden = !any
+        })
+      })
+    }
+    const svMain = $("#sv-main")
+    if (svMain) {
+      svMain.addEventListener("click", (e) => {
+        const tab = e.target.closest("[data-sv-tab]")
+        if (tab) { settingsUsageTab = tab.dataset.svTab; openSettingsPane("usage"); return }
+        const btn = e.target.closest("[data-action]")
+        if (btn) handleSettingsAction(btn.dataset.action)
+      })
+      svMain.addEventListener("change", (e) => {
+        const t = e.target
+        if (!t || !t.dataset || !t.dataset.prefKey) return
+        const val = t.type === "checkbox" ? (t.checked ? "1" : "0") : t.value
+        writePref(t.dataset.prefKey, val)
+        afterPrefChange(t.dataset.prefKey, val)
+      })
+    }
+
     document.querySelectorAll(".um-modal").forEach((modal) => {
       modal.addEventListener("click", (e) => {
         if (e.target === modal || e.target.closest("[data-close-modal]")) modal.hidden = true
@@ -912,6 +1418,8 @@
           const r = await api("PATCH", "/api/auth/me", { name })
           me = r?.data || { ...me, name }
           paintUser()
+          const svOpen = $("#settings-view")
+          if (svOpen && !svOpen.hidden) openSettingsPane(settingsPane)
           $("#profile-modal").hidden = true
           toast("Perfil atualizado.")
         } catch (ex) {
