@@ -458,17 +458,92 @@
     </div>
   </div>
 
-  <div class="um-modal" id="checkout-modal" hidden>
-    <div class="um-card" role="dialog" aria-modal="true" aria-labelledby="checkout-title">
-      <button type="button" class="mem-x um-x" data-close-modal aria-label="Fechar">×</button>
-      <h2 id="checkout-title">Finalizar assinatura</h2>
-      <p class="um-sub" id="checkout-sub">Escolha o plano para continuar.</p>
-      <div class="checkout-plan"><b id="checkout-plan">Plano</b><span id="checkout-price">—</span></div>
-      <p class="um-sub">O pagamento online será liberado em breve. Para ativar agora, fale com o suporte pelo e-mail <b>arthurnash443@gmail.com</b>.</p>
-      <div class="um-form-actions">
-        <button type="button" class="um-btn ghost" data-close-modal>Cancelar</button>
-        <a class="um-btn solid" id="checkout-mail" href="mailto:arthurnash443@gmail.com">Falar com o suporte</a>
+  <div class="pl-overlay" id="plan-loading" hidden role="status" aria-live="polite">
+    <div class="pl-box">
+      <div class="pl-spin" aria-hidden="true"></div>
+      <b>Preparando seu plano</b>
+      <span>Dando uma turbinada no seu chat</span>
+    </div>
+  </div>
+
+  <div class="ck-overlay" id="checkout-view" hidden>
+    <header class="ck-top">
+      <a class="ck-logo" href="/" aria-label="God in World"><img src="../assets/icon-gw.png" alt="" width="30" height="30" /></a>
+      <button type="button" class="ck-close" id="ck-close" aria-label="Fechar">×</button>
+    </header>
+    <div class="ck-wrap">
+      <div class="ck-left">
+        <div class="ck-head">
+          <button type="button" class="ck-back" id="ck-back" aria-label="Voltar">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+          </button>
+          <h1>Configure seu plano</h1>
+        </div>
+        <div class="ck-pay">
+          <div class="ck-label">Pague com</div>
+          <button type="button" class="ck-wallet" data-wallet="apple">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true"><path d="M16.4 12.6c0-2 1.6-3 1.7-3.1-.9-1.4-2.4-1.6-2.9-1.6-1.2-.1-2.4.7-3 .7-.6 0-1.6-.7-2.6-.7-1.4 0-2.7.8-3.4 2-1.4 2.5-.4 6.2 1 8.2.7 1 1.5 2.1 2.5 2 1 0 1.4-.6 2.6-.6 1.2 0 1.6.6 2.6.6 1.1 0 1.8-1 2.5-2 .8-1.1 1.1-2.2 1.1-2.3-.1 0-2.1-.8-2.1-3.2ZM14.4 6.3c.5-.7.9-1.6.8-2.5-.8 0-1.8.5-2.3 1.2-.5.6-1 1.6-.8 2.5.9.1 1.8-.4 2.3-1.2Z"/></svg>
+            <b>Pay</b>
+          </button>
+          <button type="button" class="ck-wallet" data-wallet="google">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="#4285F4" d="M21.6 12.2c0-.7-.1-1.3-.2-1.9H12v3.7h5.4a4.6 4.6 0 0 1-2 3v2.5h3.2c1.9-1.7 3-4.3 3-7.3Z"/><path fill="#34A853" d="M12 22c2.7 0 5-.9 6.6-2.4l-3.2-2.5c-.9.6-2 1-3.4 1-2.6 0-4.8-1.8-5.6-4.2H3.1v2.6A10 10 0 0 0 12 22Z"/><path fill="#FBBC05" d="M6.4 13.9a6 6 0 0 1 0-3.8V7.5H3.1a10 10 0 0 0 0 9l3.3-2.6Z"/><path fill="#EA4335" d="M12 5.9c1.5 0 2.8.5 3.8 1.5l2.9-2.9A10 10 0 0 0 3.1 7.5l3.3 2.6C7.2 7.7 9.4 5.9 12 5.9Z"/></svg>
+            <b>Pay</b>
+          </button>
+          <div class="ck-or"><span>ou</span></div>
+          <div class="ck-methods" role="tablist" aria-label="Forma de pagamento">
+            <button type="button" class="ck-method active" data-pay-method="card" aria-pressed="true">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 10h18"/></svg>
+              <span>Cartão</span>
+            </button>
+            <button type="button" class="ck-method" data-pay-method="pix" aria-pressed="false">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true"><path fill="#32bcad" d="M12 2.6 15.3 6l3.2 3.2a1.7 1.7 0 0 1 0 2.4L15.3 15 12 18.4 8.7 15l-3.2-3.2a1.7 1.7 0 0 1 0-2.4L8.7 6 12 2.6Zm0 3.7L7.3 11l4.7 4.7L16.7 11 12 6.3Z"/></svg>
+              <span>Pix</span>
+            </button>
+          </div>
+
+          <div class="ck-fields" id="ck-card-fields">
+            <div class="ck-input ck-cardnum">
+              <input id="ck-number" inputmode="numeric" autocomplete="cc-number" placeholder="Número do cartão" maxlength="23" aria-label="Número do cartão" />
+              <span class="ck-brands" aria-hidden="true">
+                <i class="cb visa">VISA</i><i class="cb mc"><u></u><u></u></i><i class="cb elo">elo</i><i class="cb disc">DISCOVER</i>
+              </span>
+            </div>
+            <div class="ck-row2">
+              <div class="ck-input"><input id="ck-exp" inputmode="numeric" autocomplete="cc-exp" placeholder="Data de validade" maxlength="5" aria-label="Data de validade" /></div>
+              <div class="ck-input">
+                <input id="ck-cvv" inputmode="numeric" autocomplete="cc-csc" placeholder="Código de segurança" maxlength="4" aria-label="Código de segurança" />
+                <svg viewBox="0 0 26 18" width="26" height="18" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="1.5" y="2.5" width="23" height="13" rx="2.5"/><path d="M1.5 6.5h23"/><text x="16" y="13" font-size="5.4" fill="currentColor" stroke="none" font-family="sans-serif">123</text></svg>
+              </div>
+            </div>
+            <label class="ck-save"><input type="checkbox" id="ck-save" checked /><span>Salvar dados de pagamento com God in World para compras futuras.</span></label>
+          </div>
+
+          <div class="ck-pix" id="ck-pix-box" hidden>
+            <p>O pagamento via Pix será liberado em breve. Ao assinar com Pix, o código copia e cola aparece aqui.</p>
+          </div>
+
+          <div class="ck-err" id="ck-err" hidden></div>
+          <div class="ck-result" id="ck-result" hidden>
+            <b>Pagamento online ainda não está ativo.</b>
+            <p>Para ativar seu plano agora, fale com o suporte pelo e-mail <a href="mailto:arthurnash443@gmail.com">arthurnash443@gmail.com</a>.</p>
+          </div>
+        </div>
       </div>
+
+      <aside class="ck-right">
+        <div class="ck-card">
+          <h2 id="ck-plan-name">God in World Plus</h2>
+          <h3>Principais recursos</h3>
+          <ul class="ck-features" id="ck-features"></ul>
+          <div class="ck-divider"></div>
+          <div class="ck-line"><span id="ck-cycle-label">Assinatura Mensal</span><span id="ck-cycle-price">R$ 99,90</span></div>
+          <div class="ck-line"><span>Imposto (0%)</span><span>R$ 0,00</span></div>
+          <div class="ck-line total"><b>A pagar hoje</b><b id="ck-total">R$ 99,90</b></div>
+          <button type="button" class="ck-subscribe" id="ck-subscribe">Assinar</button>
+          <p class="ck-note">Este cartão ficará disponível para compras futuras. As renovações da assinatura ainda poderão ser cobradas nele. Você pode adicionar, editar ou excluir formas de pagamento em Configurações.</p>
+        </div>
+        <p class="ck-legal" id="ck-legal">A assinatura é renovada mensalmente até ser cancelada. A cobrança será de R$ 99,90/mês. Cancele a qualquer momento em Configurações. Ao assinar, você concorda com os Termos de Uso e a Política de Privacidade do God in World.</p>
+      </aside>
     </div>
   </div>
 

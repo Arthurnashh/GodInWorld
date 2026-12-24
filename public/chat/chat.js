@@ -798,21 +798,130 @@
     if (m) m.hidden = true
   }
 
-  function openCheckout(plan) {
-    const card = $("#checkout-modal")
-    if (!card) return
-    const title = $("#checkout-plan"), price = $("#checkout-price"), sub = $("#checkout-sub")
-    let label = "", val = ""
-    if (plan === "pro") { label = "God in World Plus"; val = "R$ 99,90 / mês" }
-    else if (plan === "business") {
-      const p = UP_PRICES.business[upgradeCycle]
-      label = "Business (" + (upgradeCycle === "annual" ? "anual" : "mensal") + ")"
-      val = "Padrão " + p.standard + " · Premium " + p.premium
+  const CK_PLANS = {
+    pro: {
+      name: "God in World Plus",
+      features: [
+        "Inteligência avançada para tarefas complexas",
+        "Dots, seus agentes sempre ativos",
+        "Criação de imagens de maior qualidade",
+        "Memória ampliada e 20 GB de armazenamento",
+        "Sem anúncios"
+      ]
+    },
+    business: {
+      name: "God in World Business",
+      features: [
+        "Dots, seu assistente proativo",
+        "Skydive para controlar seu computador (apenas Premium)",
+        "God in World Space para organizar projetos e arquivos",
+        "Workspace seguro com SAML, SSO e MFA",
+        "Faturamento e administração centralizados"
+      ]
     }
-    if (title) title.textContent = label || "Plano"
-    if (price) price.textContent = val || "—"
-    if (sub) sub.textContent = "Escolha o plano para continuar."
-    card.hidden = false
+  }
+  const CK_FEATURE_ICON = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.5 4.5 12 9l4.5 1.5L12 12l-1.5 4.5L9 12l-4.5-1.5L9 9Z"/><path d="M18.5 3.5v3M17 5h3M18 15.5v3M16.5 17h3"/></svg>`
+  let planLoadTimer = null
+  let checkoutPlan = null
+  let payMethod = "card"
+
+  function renderCheckout() {
+    const plan = checkoutPlan
+    if (!plan) return
+    const isBiz = plan === "business"
+    const base = isBiz ? CK_PLANS.business : CK_PLANS.pro
+    let amount = "R$ 99,90"
+    let cycleLabel = "Assinatura Mensal"
+    let legal = "A assinatura é renovada mensalmente até ser cancelada. A cobrança será de R$ 99,90/mês. Cancele a qualquer momento em Configurações. Ao assinar, você concorda com os Termos de Uso e a Política de Privacidade do God in World."
+    if (isBiz) {
+      const annual = upgradeCycle === "annual"
+      amount = annual ? "R$ 100,00" : "R$ 120,00"
+      cycleLabel = annual ? "Assinatura Anual (vaga Padrão)" : "Assinatura Mensal (vaga Padrão)"
+      legal = `A assinatura é renovada ${annual ? "anualmente" : "mensalmente"} até ser cancelada. A cobrança será de ${amount}${annual ? "/mês, cobrado anualmente" : "/mês"}. Cancele a qualquer momento em Configurações. Ao assinar, você concorda com os Termos de Uso e a Política de Privacidade do God in World.`
+    }
+    const nameEl = $("#ck-plan-name"), featsEl = $("#ck-features")
+    if (nameEl) nameEl.textContent = base.name
+    if (featsEl) featsEl.innerHTML = base.features.map((f) => `<li>${CK_FEATURE_ICON}<span>${esc(f)}</span></li>`).join("")
+    const cl = $("#ck-cycle-label"), cp = $("#ck-cycle-price"), ct = $("#ck-total"), lg = $("#ck-legal")
+    if (cl) cl.textContent = cycleLabel
+    if (cp) cp.textContent = amount
+    if (ct) ct.textContent = amount
+    if (lg) lg.textContent = legal
+    hideErr($("#ck-err"))
+    const res = $("#ck-result")
+    if (res) res.hidden = true
+    const btn = $("#ck-subscribe")
+    if (btn) { btn.disabled = false; btn.textContent = "Assinar" }
+    ;["#ck-number", "#ck-exp", "#ck-cvv"].forEach((sel) => { const i = $(sel); if (i) i.value = "" })
+  }
+
+  function setPayMethod(method) {
+    payMethod = method === "pix" ? "pix" : "card"
+    document.querySelectorAll("#checkout-view [data-pay-method]").forEach((b) => {
+      const on = b.dataset.payMethod === payMethod
+      b.classList.toggle("active", on)
+      b.setAttribute("aria-pressed", on ? "true" : "false")
+    })
+    const cf = $("#ck-card-fields"), pb = $("#ck-pix-box")
+    if (cf) cf.hidden = payMethod !== "card"
+    if (pb) pb.hidden = payMethod !== "pix"
+  }
+
+  function openCheckout(plan) {
+    if (guest || !me) return
+    if (plan !== "pro" && plan !== "business") return
+    closeUmModals()
+    checkoutPlan = plan
+    const ld = $("#plan-loading")
+    if (ld) ld.hidden = false
+    if (planLoadTimer) clearTimeout(planLoadTimer)
+    planLoadTimer = setTimeout(() => {
+      planLoadTimer = null
+      if (ld) ld.hidden = true
+      closeUpgradeModal()
+      renderCheckout()
+      setPayMethod("card")
+      const ck = $("#checkout-view")
+      if (ck) { ck.hidden = false; ck.scrollTop = 0 }
+    }, 1600)
+  }
+
+  function closeCheckoutView() {
+    const ck = $("#checkout-view")
+    if (ck) ck.hidden = true
+    const ld = $("#plan-loading")
+    if (ld) ld.hidden = true
+    if (planLoadTimer) { clearTimeout(planLoadTimer); planLoadTimer = null }
+    checkoutPlan = null
+  }
+
+  function backToUpgrade() {
+    const ck = $("#checkout-view")
+    if (ck) ck.hidden = true
+    openUpgradeModal(upgradeTab)
+  }
+
+  function submitCheckout() {
+    const err = $("#ck-err"), res = $("#ck-result"), btn = $("#ck-subscribe")
+    hideErr(err)
+    if (res) res.hidden = true
+    if (payMethod === "card") {
+      const num = ($("#ck-number")?.value || "").replace(/\D/g, "")
+      const exp = ($("#ck-exp")?.value || "").trim()
+      const cvv = ($("#ck-cvv")?.value || "").replace(/\D/g, "")
+      if (num.length < 13) return showErr(err, "Informe um número de cartão válido.")
+      const em = /^(\d{2})\/(\d{2})$/.exec(exp)
+      if (!em || Number(em[1]) < 1 || Number(em[1]) > 12) return showErr(err, "Informe a validade no formato MM/AA.")
+      if (cvv.length < 3) return showErr(err, "Informe o código de segurança.")
+    }
+    if (!btn) return
+    btn.disabled = true
+    btn.textContent = "Processando…"
+    setTimeout(() => {
+      btn.disabled = false
+      btn.textContent = "Assinar"
+      if (res) res.hidden = false
+    }, 1100)
   }
 
   /* ------------------------------ settings view ------------------------------ */
@@ -1369,6 +1478,10 @@
     })
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
+        const ck = $("#checkout-view")
+        if (ck && !ck.hidden) { backToUpgrade(); return }
+        const ld = $("#plan-loading")
+        if (ld && !ld.hidden) { closeCheckoutView(); return }
         const um = document.querySelector(".um-modal:not([hidden])")
         if (um) { um.hidden = true; return }
         const up = $("#upgrade-modal")
@@ -1477,6 +1590,31 @@
       const upHelp = $("#up-billing-help")
       if (upHelp) upHelp.addEventListener("click", () => { closeUpgradeModal(); openHelpModal() })
     }
+    const ckView = $("#checkout-view")
+    if (ckView) {
+      ckView.addEventListener("click", (e) => {
+        if (e.target.closest("#ck-back")) { backToUpgrade(); return }
+        if (e.target.closest("#ck-close")) { closeCheckoutView(); return }
+        const wallet = e.target.closest("[data-wallet]")
+        if (wallet) { toast((wallet.dataset.wallet === "apple" ? "Apple Pay" : "Google Pay") + " estará disponível em breve."); return }
+        const method = e.target.closest("[data-pay-method]")
+        if (method) { setPayMethod(method.dataset.payMethod); return }
+        if (e.target.closest("#ck-subscribe")) submitCheckout()
+      })
+    }
+    const ckNum = $("#ck-number")
+    if (ckNum) ckNum.addEventListener("input", () => {
+      const digits = ckNum.value.replace(/\D/g, "").slice(0, 19)
+      ckNum.value = digits.replace(/(.{4})/g, "$1 ").trim()
+    })
+    const ckExp = $("#ck-exp")
+    if (ckExp) ckExp.addEventListener("input", () => {
+      const d = ckExp.value.replace(/\D/g, "").slice(0, 4)
+      ckExp.value = d.length > 2 ? d.slice(0, 2) + "/" + d.slice(2) : d
+    })
+    const ckCvv = $("#ck-cvv")
+    if (ckCvv) ckCvv.addEventListener("input", () => { ckCvv.value = ckCvv.value.replace(/\D/g, "").slice(0, 4) })
+
     ["#upgrade-btn", "#upgrade-top"].forEach((sel) => {
       const el = $(sel)
       if (!el) return
